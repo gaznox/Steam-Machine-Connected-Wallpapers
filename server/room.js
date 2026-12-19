@@ -3,7 +3,7 @@
 export const LEASE_MS=30_000
 export const GRACE_MS=5_000
 export const MAX_MEMBERS=1024
-export const TIERS=[32,64]
+export const TIERS=[32,64,100]
 export const validToken=t=>typeof t==='string' &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(t)
 

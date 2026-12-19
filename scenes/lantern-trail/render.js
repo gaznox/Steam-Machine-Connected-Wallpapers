@@ -1,0 +1,135 @@
+import {leaf} from './leaves.js'
+import {createBeams} from './beams.js'
+import {blink} from './presence.js'
+import {shower,showerStrength} from '../../engine/weather.js'
+import {lunarPhase} from '../../engine/moon.js'
+const {sin,cos,PI}=Math
+const fract=n=>n-Math.floor(n)
+const smooth=n=>{const v=Math.min(1,Math.max(0,n));return v*v*(3-2*v)}
+const falls=[[548,583,19,25],[603,641,16,30],[681,710,45,30],[785,790,42,29]]
+const zones=[[245,327,114,155],[714,560,237,115],[1060,323,445,146],[292,529,156,102],
+  [780,350,223,100],[558,690,160,116],[1340,180,265,176],[205,680,211,116]]
+function glow(g,x,y,w,h,color,strength){
+  g.save()
+  g.translate(x,y)
+  g.scale(w,h)
+  const gradient=g.createRadialGradient(0,0,0,0,0,1)
+  gradient.addColorStop(0,'rgba('+color+','+strength+')')
+  gradient.addColorStop(1,'rgba('+color+',0)')
+  g.fillStyle=gradient
+  g.fillRect(-1,-1,2,2)
+  g.restore()
+}
+const rain={duration:300,wind:.13,layers:[{count:560,speed:268,length:8,alpha:.105},{count:240,speed:384,length:11,alpha:.16}],pools:[[1318,717,115],[1140,873,195],[535,613,54],[710,751,40]]}
+export function createRenderer(canvas,buffer,pack,art){
+  const g=canvas.getContext('2d',{alpha:false}),s=buffer.getContext('2d',{alpha:false})
+  const sx=canvas.width/1672,sy=canvas.height/941
+  const drawBeams=createBeams(canvas,art.canopy)
+  let prior,last,old=[]
+  const bugs=pack.anchors.flatMap((a,slot)=>a.kind==='firefly'?[{i:a.index,slot}]:[])
+  return (t,levels,events,hour,utc)=>{
+    const day=smooth((hour-5)/2)*smooth((20-hour)/2)
+    const night=1-day
+    const wet=events.find(a=>a.event.kind==='rain')
+    const cover=wet?showerStrength(wet.p):0
+    if(last!==hour || prior!==cover || !t || pack.lamps.some((_,i)=>old[i*8]!==levels[i*8])){
+      last=hour
+      prior=cover
+      old=levels.slice()
+      s.drawImage(art.trail,0,0)
+      s.globalAlpha=night
+      if(night)s.drawImage(art.night,0,0)
+      s.globalAlpha=1
+      s.save()
+      s.scale(sx,sy)
+      drawBeams(s,hour,utc,day,cover)
+      if(night)glow(s,580,326,440,510,'129,165,245',night*.23*lunarPhase(utc).lit)
+      if(day && hour>9 && hour<16){
+        s.fillStyle='rgba(92,151,168,'+(.135*sin(PI*(hour-9)/7))+')'
+        s.fillRect(0,0,1672,941)
+      }
+      for(const [i,[x,y,w,h]] of pack.lamps.entries()){
+        const value=levels[i*8]
+        if(!value)continue
+        s.globalAlpha=Math.min(value,1)
+        const size=Math.max(w,14)
+        glow(s,x,y,size*1.9,size*1.6,'255,139,53',(.19+.25*night)*value)
+        glow(s,i===0?1330:x-w*.2,i===0?828:y+h*2,size*1.1,size*.32,'255,155,66',(.2+.24*night)*value)
+        s.drawImage(art.lamps,(x-w)*sx,(y-h)*sy,2*w*sx,2*h*sy,x-w,y-h,2*w,2*h)
+        s.globalAlpha=1
+      }
+      s.restore()
+    }
+    g.drawImage(buffer,0,0)
+    g.save()
+    g.scale(sx,sy)
+    for(const [x,y,w,h] of falls){
+      for(let j=0;j<28;j++){
+        const f=fract(t*(1.32+.42*fract(j*.318))+j*.618)
+        const px=x+Math.floor((fract(j*.386)-.5)*w)
+        g.fillStyle='rgba(211,229,255,'+((.17+.15*day)*sin(PI*f))+')'
+        g.fillRect(px,Math.floor(y+h*f*f),1,1+Math.floor(f*6))
+        g.fillRect(px+Math.floor(3*sin(j+t*3)),y+h+Math.floor(2*cos(j)),3,1)
+      }
+    }
+    // Small fronds at the edge of the foreground. The roots remain fixed.
+    for(const [x,y,d] of [[72,934,1],[1610,927,-1],[153,945,-1]]){
+      const sway=sin(t*.68+x)*2+sin(t*1.24)*.7
+      for(let j=0;j<20;j++){
+        const f=j/20
+        const px=x+d*(69*f+sway*f*f),py=y-88*f+30*f*f
+        g.fillStyle='rgb('+[85-61*night,87-47*night,50+18*night].join(',')+')'
+        g.fillRect(Math.round(px),Math.round(py),4,5)
+        for(const sign of [-1,1]){
+          g.save()
+          g.translate(Math.round(px),Math.round(py))
+          g.rotate(-.72+sign*.94)
+          g.fillStyle='rgb('+[108+6*sign-78*night,110+7*sign-60*night,57+24*night].join(',')+')'
+          g.fillRect(0,-1,Math.round(14*sin(PI*f))+2,3)
+          g.restore()
+        }
+      }
+    }
+    for(const {i,slot} of bugs){
+      const pulse=blink(i,t)*levels[slot]
+      if(!pulse)continue
+      const [l,top,w,h]=zones[i%zones.length]
+      const x=l+w*fract(i*.618+.16)+11*sin(.62*t+i)+4*cos(t+i)
+      const y=top+h*fract(i*.414+.4)+7*cos(.74*t+i*2)
+      g.globalAlpha=Math.min(1,pulse)
+      glow(g,x,y,13,13,'222,244,97',.48)
+      g.fillStyle='#fffbb2'
+      g.fillRect(Math.round(x)-1,Math.round(y)-1,3,3)
+    }
+    g.globalAlpha=1
+    for(const {event:e,p} of events){
+      if(e.kind==='rain'){shower(g,rain,p,pack.size,levels);continue}
+      g.save()
+      g.globalAlpha=sin(PI*p)
+      if(e.kind==='owl'){
+        const open=smooth(p*10)*smooth((1-p)*10)
+        for(const x of [267,292]){
+          g.fillStyle='#3e251f'
+          g.beginPath()
+          g.ellipse(x,158,6,6*open,0,0,2*PI)
+          g.fill()
+          g.fillStyle='#f5d2a2'
+          g.fillRect(x-2,156,2,2)
+        }
+      }
+      if(e.kind==='leaf')leaf(g,e,p,t,day)
+      if(e.kind==='butterfly' && day){
+        g.globalAlpha*=day
+        g.translate(410+p*510,541+44*sin(p*10)+6*cos(t*4))
+        g.fillStyle='#e6d6af'
+        const w=2+3*Math.abs(sin(t*13))
+        g.fillRect(-w,-3,w,5)
+        g.fillRect(1,-4,w,5)
+      }
+      g.restore()
+    }
+    if(cover)g.fillStyle="rgba(32,46,77,"+cover*.08+")"
+    if(cover)g.fillRect(0,0,1672,941)
+    g.restore()
+  }
+}

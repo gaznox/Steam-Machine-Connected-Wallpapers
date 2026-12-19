@@ -1,4 +1,20 @@
-# Last Train · 4K Steam screensaver
+# Steam Machine Connected Wallpapers
+
+## The Lantern Trail
+
+[Sunset time-lapse](review/lantern-trail-4k.mp4) · [Four times of day](review/trail.png) · [Download Lantern Trail for Steam](https://github.com/gaznox/Steam-Machine-Connected-Wallpapers/raw/refs/heads/main/downloads/Lantern-Trail-4K.zip)
+
+![The Lantern Trail from sunset to moonrise](review/trail.png)
+
+**Install the offline screensaver** by extracting the ZIP into `~/.steam/root/config/uioverrides/screensavers/`. Check that `Lantern Trail/index.html` is directly inside that directory. Choose Lantern Trail under Customization in Steam Big Picture. You can also extract the folder elsewhere and open its index.html in a browser. Keep the accompanying files together. No server or Node installation is required for the offline download.
+
+**Build from source** with Node 22 and zip installed. Run `npm ci`, then `npm run trail`. Open `dist/Lantern Trail/index.html` for the standalone preview or run `npm run steam -- trail` to install it alongside Last Train. The offline demonstration has seven lit lanterns and 26 fireflies. The silent film accelerates the sky from late afternoon through moonrise with all 100 positions occupied. Leaves move at their normal speed. [Inspect the lanterns up close](review/trail-lanterns.png).
+
+For local shared presence run `npm start` and open http://127.0.0.1:5173/trail/ on the local server. The 100 positions include 12 lanterns interleaved with 88 blinking fireflies. Further arrivals share positions. A configured `PRESENCE_URL` produces a separate online ZIP for Steam. The server must support the new 100-position layout. Run `npm run trail:check` to test the built scene and `npm run trail:review` to recreate the previews.
+
+The 3840 × 2160 renderer scales the approved 1672 × 941 illustration. Light passes through three layers of canopy gaps before reaching mist and the trail. The source angle controls which paths open or close. A mask derived from the artwork blocks foreground trunks and leaves. The moving light softens with distance and responds to rain and lunar phase. Some ambient highlights remain in the original illustration. Twelve independent maple leaf sources span the distant trees, bridge and foreground. The forest uses fixed local dawn and dusk times, phase-dependent nighttime brightness, autumn foliage and occasional rain. The scene stays in autumn. Steam hardware performance and live multiplayer still need verification.
+
+## Last Train
 
 [Watch Night Shower](review/night-shower-4k.mp4) · [Offline screensaver](dist/Last-Train-4K.zip) · [Steam Check](dist/Last-Train-Check-4K.zip) · [Presence service](server/README.md)
 
@@ -61,7 +77,7 @@ Last Train adds a distant aircraft and occasional five-minute showers with fine 
 
 The [scene definition](scenes/last-train/pack.js) owns the 32 light regions, reflected light, train path, foreground exclusions, events and timing. The [authoring step](scenes/last-train/bake.js) generates an atlas of individual shadow masks. The train uncovers a narrow color-matched rail strip from the quiet study. The sky, facades, scenery and fire escapes remain registered. Small distant lights are decorative. The original light positions constrain this first set of rooms.
 
-For another trusted scene, supply a folder under `scenes/` with its own pack.js and bake.js, then build with `SCENE_PACK=folder-name npm run build`. The authoring code runs locally at build time. The runtime expects a 4K backdrop named city, a shadows atlas and a tile per position, plus rail if using a passage. The shared renderer implements this first set of effects. Only Last Train has been authored. The shared service supports scenes with 32 or 64 positions. The [scene plan](SCENES.md) describes future support for additional motion primitives and live swaps.
+For another trusted scene, supply a folder under `scenes/` with its own pack.js and bake.js, then build with `SCENE_PACK=folder-name npm run build`. The authoring code runs locally at build time. The runtime expects a 4K backdrop named city, a shadows atlas and a tile per position, plus rail if using a passage. The shared renderer implements this first set of effects. Lantern Trail uses its own renderer and build command. Its scene folder contains the canopy model, maple leaves, lighting and presence layout. The shared service supports scenes with 32, 64 or 100 positions. The [scene plan](SCENES.md) describes future support for additional motion primitives and live swaps.
 
 ## Checks and remaining work
 

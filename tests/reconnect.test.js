@@ -11,7 +11,7 @@ test('one simulated hour with 96 viewers, reconnect storms, power loss and wake'
   const hub=new Hub({clock:()=>now,schedule:(fn,ms)=>pending.push({fn,at:now+ms})})
   const flush=()=>new Promise(resolve=>setImmediate(resolve))
   function viewer(i){
-    const user={size:i%2?32:64}
+    const user={size:[32,64,100][i%3]}
     user.client=join('memory',user.size,(counts,self)=>Object.assign(user,{counts,self}),()=>{
       const [a,b]=duplexPair()
       const client=new WebSocket(null,[],{closeTimeout:200})

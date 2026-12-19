@@ -1,3 +1,4 @@
+import {pack as trail} from '../scenes/lantern-trail/pack.js'
 // Install a built package without changing Steam preferences or touching
 // Valve's bundled screensavers. Updates preserve the last installed folder.
 import {access,cp,lstat,mkdir,mkdtemp,rename,rm} from 'node:fs/promises'
@@ -5,7 +6,7 @@ import {homedir} from 'node:os'
 import {join,resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 
-const names=new Map([['art','Last Train'],['check','skyline-check'],['online','last-train-online'],
+const names=new Map([['trail','Lantern Trail'],['trail-online','lantern-trail-online'],['art','Last Train'],['check','skyline-check'],['online','last-train-online'],
   ['cycle','Last Train Cycle'],['cycle-online','last-train-cycle-online']])
 async function exists(file){
   try{await access(file);return true}catch(e){if(e.code==='ENOENT')return false;throw e}
@@ -13,7 +14,7 @@ async function exists(file){
 
 export async function install(kind,{root,replace=false,source='dist'}={}){
   const folder=names.get(kind)
-  if(!folder)throw Error('Choose art, check, online, cycle or cycle-online')
+  if(!folder)throw Error('Choose trail, trail-online, art, check, online, cycle or cycle-online')
   const roots=root?[resolve(root)]:[
     '.steam/root','.local/share/Steam','.var/app/com.valvesoftware.Steam/.local/share/Steam'
   ].map(p=>join(homedir(),p))
@@ -21,7 +22,7 @@ export async function install(kind,{root,replace=false,source='dist'}={}){
   for(const path of roots)if(await exists(join(path,'steamui','screensavers'))){steam=path;break}
   if(!steam)throw Error('Could not find Steam. Set STEAM_ROOT to a Steam directory with steamui/screensavers.')
   const from=join(source,folder)
-  const files=['index.html','main.js','city.png','shadows.png','rail.png']
+  const files=kind.startsWith('trail')?['index.html','main.js',...trail.textures.map(t=>t+'.png')]:['index.html','main.js','city.png','shadows.png','rail.png']
   if(kind==='cycle' || kind==='cycle-online'){
     files.push('sky.png')
     for(const exposure of ['dawn','day','dusk']){

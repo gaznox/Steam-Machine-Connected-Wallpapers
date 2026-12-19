@@ -31,3 +31,9 @@ The new 20-second preview is a silent 3840 × 2160 H.264 time-lapse at 30 fps. T
 ## Multiplayer reconnect test
 
 Run `node tests/reconnect.test.js` with Node 22. The simulated hour starts with 96 clients in the 32 and 64 position layouts. Every minute, 24 clients reconnect within the grace period and retain their slots. Another 32 connections are dropped and allowed to expire before replacements arrive. Each checkpoint checks every connected client's snapshot. The final wake clears all sessions. This uses WebSocket frames on in-memory streams. It measures correctness under churn, not internet latency or server capacity.
+
+## Lantern Trail
+
+The standalone archive under `downloads/` contains the forest and its offline demonstration. The package uses the approved refined illustration in `concepts/`. Build with `npm run trail`, check with `npm run trail:check`, and regenerate the accelerated sunset preview with `npm run trail:review`. The connected build and offline build use separate installation directories. Run `npm run steam -- trail-online` only after building with an active endpoint.
+
+The forest adds a 100-position layout to the shared service. Update the server before connecting forest clients. The local test simulates 96 viewers cycling through 32, 64 and 100 positions. It covers retained assignments during brief outages, dropped sessions and complete cleanup. The preview server and installer read the required textures from the forest scene definition. In particular, both must include canopy.png.

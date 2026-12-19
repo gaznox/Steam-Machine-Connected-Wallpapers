@@ -1,5 +1,6 @@
 import {civilClock} from './cycle.js'
-import {createRenderer,Timeline,fade,intensity} from './scene.js'
+import {createRenderer} from './renderer.js'
+import {Timeline,fade,intensity} from './scene.js'
 import {join} from './presence.js'
 const canvas=document.querySelector('canvas')
 const buffer=document.createElement('canvas')
@@ -45,6 +46,7 @@ async function start(){
       started=last=now
       timeline=new Timeline(pack)
       levels.fill(endpoint?0:1)
+      if(!endpoint && pack.offline)levels.splice(0,count,...pack.offline)
       solo.fill(0)
       solo[0]=1
       targets=endpoint?solo:levels

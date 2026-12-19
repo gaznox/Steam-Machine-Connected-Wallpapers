@@ -29,6 +29,7 @@ ${probe?'output{position:fixed;left:5vw;bottom:7vh;padding:1.4em 1.8em;backgroun
 </style><script src="main.js" defer></script></head>
 <body><canvas width="3840" height="2160" aria-label="${title}"></canvas>${probe?'<output>Checking Steam view…</output>':''}</body></html>`)
   await build({absWorkingDir:process.cwd(),entryPoints:[probe?'engine/probe.js':'engine/main.js'],bundle:true,outfile:out+'/main.js',
+    plugins:pack.renderer==='lantern-trail'?[{name:'trail',setup(b){b.onResolve({filter:/^\.\/renderer\.js$/},()=>({path:process.cwd()+'/scenes/lantern-trail/render.js'}))}}]:[],
     define:{SCENE:JSON.stringify(pack),ENDPOINT:JSON.stringify(validateURL(endpoint))}})
   const archive=title.replaceAll(' ','-')+'-4K.zip'
   execFileSync('zip',['-q','-FS',archive,...['index.html','main.js',...files].map(f=>folder+'/'+f)],{cwd:'dist',stdio:'inherit'})

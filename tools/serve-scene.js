@@ -1,20 +1,30 @@
 import {readFile} from 'node:fs/promises'
+import {pack as trail} from '../scenes/lantern-trail/pack.js'
+
 const files=new Set(['index.html','main.js','city.png','shadows.png','rail.png'])
 const cycleFiles=new Set([...files,'sky.png'])
 for(const phase of ['dawn','day','dusk']){
   for(const layer of ['city','shadows','rail'])cycleFiles.add(phase+layer+'.png')
 }
+const routes=[
+  ['/trail/',trail.name,new Set(['index.html','main.js',...trail.textures.map(t=>t+'.png')]),'trail'],
+  ['/cycle/','Last Train Cycle',cycleFiles,'cycle'],
+  ['/','Last Train',files,'build']
+]
 export async function serveScene(req,res){
-  if(req.url==='/cycle'){res.writeHead(302,{Location:'/cycle/'}).end();return}
-  const cycle=req.url.startsWith('/cycle/')
-  const root=cycle?'dist/Last Train Cycle':'dist/Last Train'
-  const file=req.url.slice(cycle?7:1)||'index.html'
-  if(!(cycle?cycleFiles:files).has(file)){
-    res.writeHead(404).end();return
+  const url=req.url.split('?')[0]
+  if(url==='/cycle' || url==='/trail'){
+    res.writeHead(302,{Location:url+'/'}).end()
+    return
   }
+  const route=routes.find(([prefix])=>url.startsWith(prefix))
+  if(!route){res.writeHead(404).end();return}
+  const [prefix,folder,allowed,build]=route
+  const file=url.slice(prefix.length)||'index.html'
+  if(!allowed.has(file)){res.writeHead(404).end();return}
   try{
-    const bytes=await readFile(root+'/'+file)
+    const bytes=await readFile('dist/'+folder+'/'+file)
     res.setHeader('Content-Type',file.endsWith('html')?'text/html':file.endsWith('js')?'text/javascript':'image/png')
     res.end(bytes)
-  }catch{res.writeHead(500).end(cycle?'Run npm run cycle first':'Run npm run build first')}
+  }catch{res.writeHead(500).end('Run npm run '+build+' first')}
 }
