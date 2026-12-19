@@ -1,0 +1,72 @@
+# Last Train · 4K Steam screensaver
+
+[Watch Night Shower](review/night-shower-4k.mp4) · [Offline screensaver](dist/Last-Train-4K.zip) · [Steam Check](dist/Last-Train-Check-4K.zip) · [Presence service](server/README.md)
+
+Night Shower is a silent 14-second 4K preview. Scripted sessions enter and leave during the rain to show how the apartments respond. The service has not been deployed.
+
+[Watch the 18-second review](review/last-train-4k.mp4) · [Steam close-up](review/steam-detail.mp4) · [Opening frame](review/last-train-4k.png) · [One room](review/one-room-4k.png) · [Steam-format ZIP](dist/Last-Train-4K.zip)
+
+The silent review video is 3840 × 2160 at 30 fps. Three apartments change on a scripted schedule to demonstrate their masks. A passerby and a meteor appear early for review. The screensaver runs its own clock.
+
+## Optional local day and night
+
+[Watch moonrise in 4K](review/moonrise-4k.mp4) · [Compare eight phases](review/moon-phases.png) · [Evening sky in 4K](review/moon-evening-4k.png)
+
+The moving Moon follows the current phase offline. The 20-second film shows a waning gibbous Moon from the evening of December 26 into the morning of December 27, 2026, at UTC−8. The phase sheet shows a waxing crescent through full across the top, then a waning gibbous through new across the bottom. The last panel intentionally shows an empty sky. Recreate these previews with `npm run moon:review`.
+
+[Original day and night time-lapse](review/local-time-4k.mp4) · [Compare four times of day](review/local-time.png) · [Download Last Train Cycle](dist/Last-Train-Cycle-4K.zip) · [Open the local version](dist/Last%20Train%20Cycle/index.html)
+
+Last Train Cycle installs alongside Last Train. The 24-second film advances the clock from 4 AM to 9 PM with scripted window changes. The train and steam move at their usual pace. The four stills show morning, noon, sunset and night in reading order.
+
+The screensaver reads local time on activation and follows it while running. The sky starts to brighten at 5 AM. The sun crosses the horizon around 6:30 AM and 6:30 PM. The night palette returns by 8 PM. These hours are artistic defaults for every season. No location, time service or permission is needed. A clock correction during a session takes about a minute per hour of difference. A new activation picks up the local time immediately.
+
+The [lunar calculation](engine/moon.js) uses the device timestamp in UTC to estimate the angular separation of the Moon and Sun along the ecliptic. The illuminated fraction and bright side change continuously. It follows [Paul Schlyter’s orbital model](https://www.stjarnhimlen.se/comp/ppcomp.html) and is tested against [Fred Espenak’s UTC phase tables](https://www.astropixels.com/ephemeris/phasescat/phases2001.html).
+
+The Moon travels behind clouds and rooftops and fades in daylight. Its 12-hour path is tied to the illustrated sunrise, shifted by phase. A full Moon rises around sunset, a last-quarter Moon around midnight, and the new Moon disappears. See [NASA’s guide to the lunar phases](https://science.nasa.gov/moon/moon-phases/). Local horizon crossings are approximate. No coordinates are collected. The default northern view lights the right side when waxing. Set `moon.southern` in the scene definition and rebuild to mirror the disc.
+
+The [cycle scene](scenes/last-train-cycle/pack.js) owns the palette schedule and solar arc. Its [lighting code](scenes/last-train-cycle/bake.js) prepares matching exposures of the approved city, rail and apartment masks. The renderer blends complete exposures and draws sunlight through a skyline and cloud mask. A session's light stays in the same window through each transition. Daylight is local to each device and never changes the shared population.
+
+- Use `npm run cycle` to build this variant separately, then `npm run steam -- cycle` to install it. Choose Last Train Cycle in Steam. To return to the approved night scene, choose Last Train.
+- The downloadable cycle runs offline with the illustrated windows lit. A build with the [staging endpoint](server/README.md) configured also creates `Last-Train-Cycle-Online-4K.zip`. Install that version with `npm run steam -- cycle-online`.
+- Use `npm run cycle:check` after both variants have been built to compare night frames, check wake behavior and test the light transitions. Use `npm run cycle:review` to refresh the original day and night preview and stills with the current renderer.
+- The extra exposures use more memory than the night build. Test startup time, frame pacing, memory and power consumption on the actual Steam device before release.
+
+## View the artwork
+
+Open [the standalone HTML](dist/Last%20Train/index.html) or extract the ZIP and open its index.html. Keep the folder intact. The offline art preview preserves the original lighting, runs the train and incidental animation, and makes no network requests. It never generates fake visitors. Only connected builds vary apartment lights with sessions.
+
+For a SteamOS trial, extract the ZIP so that the entry point is `~/.steam/root/config/uioverrides/screensavers/Last Train/index.html`. Use the actual Steam root on other installations. In Steam's Big Picture settings, open Customization and select Last Train under screensavers. [Valve's custom screensaver notes](https://store.steampowered.com/news/posts/?enddate=1791934733&feed=steam_community_announcements) describe the override folder. To remove the preview, select a different screensaver and remove only the Last Train folder.
+
+Alternatively, run `npm run steam -- art` from this folder after building. Use `npm run steam -- check` for a separate diagnostic view showing the host, frame rate and display dimensions. It never occupies a room. The installer detects standard and Flatpak Steam folders. Set `STEAM_ROOT` for a custom location. Add `--replace` to back up and update an existing installation.
+
+Steam controls the idle timer and wake behavior. No installation or system changes have been made. Discovery, rendering and wake behavior still require a Steam Machine test.
+
+## Connected development build
+
+[Compare midnight and noon](review/shared-city.png) in two simulated sessions at the same instant. Run `npm run cycle` alongside the standard build and open http://127.0.0.1:5173/cycle/ after starting the server. Both paths share one room. Use `npm run cycle:check` to repeat the two-time-zone test without a network connection.
+
+Use Node 22, npm and zip. Run `npm ci`, `npm run build`, then `npm start`. Open http://127.0.0.1:5173/ in two visible windows. Minimize or close one and watch the other apartment dim. A hidden page sends a leave and stops drawing. An unexpected disconnect has a five-second grace period. A silent connection expires after 30 seconds plus cleanup time.
+
+The loopback server and Cloudflare Worker share the same message handlers and room allocation. Each visible session has a random token. The first 32 sessions light separate apartments. Additional sessions share the least occupied apartments, adding a small capped glow. A room stays lit until its last occupant leaves.
+
+The [staging guide](server/README.md) covers deployment and testing. Building with `PRESENCE_URL=wss://HOST/presence` creates an additional online package. Install it with `npm run steam -- online`. The online saver waits ten seconds before joining on Steam. A long settings preview may still count as idle. Use the diagnostic package to test networking without occupying a room.
+
+## Artwork and scenes
+
+The original drawing is 1672 × 941. We preserve its entire composition by sampling it once onto a 3840 × 2160 canvas, with no generative redraw or crop. Its pixel detail comes from the source. The renderer keeps the full 4K buffer and fits it into the display, letterboxing other aspect ratios. It uses Canvas 2D and limits animation to 30 fps.
+
+The five rooftop plumes use [a single moving density field per vent](engine/vapor.js). Each field follows the wind, rolls into smaller eddies and thins with height. The [background plate](scenes/last-train/clear.png) is sampled only behind the original steam trails. The scene starts with the plumes already flowing.
+
+Last Train adds a distant aircraft and occasional five-minute showers with fine rain and rooftop ripples. The first shower is scheduled 12–25 minutes into a session.
+
+The [scene definition](scenes/last-train/pack.js) owns the 32 light regions, reflected light, train path, foreground exclusions, events and timing. The [authoring step](scenes/last-train/bake.js) generates an atlas of individual shadow masks. The train uncovers a narrow color-matched rail strip from the quiet study. The sky, facades, scenery and fire escapes remain registered. Small distant lights are decorative. The original light positions constrain this first set of rooms.
+
+For another trusted scene, supply a folder under `scenes/` with its own pack.js and bake.js, then build with `SCENE_PACK=folder-name npm run build`. The authoring code runs locally at build time. The runtime expects a 4K backdrop named city, a shadows atlas and a tile per position, plus rail if using a passage. The shared renderer implements this first set of effects. Only Last Train has been authored. The shared service supports scenes with 32 or 64 positions. The [scene plan](SCENES.md) describes future support for additional motion primitives and live swaps.
+
+## Checks and remaining work
+
+- `npm run check` builds, runs unit tests and exercises two instances of the packaged script with in-memory sockets and simulated visibility events. It renders the scene through a Skia canvas, compares the opening pixels outside the five vents with the approved source rendered directly at UHD, and writes the two review stills.
+- `npm run browser` runs the additional browser and local WebSocket test where loopback and Chromium are available. Install the matching browser with `npx playwright install chromium` if needed.
+- `npm run film` recreates the review clip and close-up with FFmpeg and libx264 after a default build.
+- `npm run rain` recreates Night Shower with scripted room changes.
+- [Handoff](HANDOFF.md) records the checks performed. [Project plan](PLAN.md) covers the longer-term work.

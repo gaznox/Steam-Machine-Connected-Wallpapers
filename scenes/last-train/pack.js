@@ -1,0 +1,68 @@
+// Positions in the approved 1672 x 941 drawing. One rectangle includes all
+// panes of an apartment. The fifth number is the reach of reflected light.
+export const pack = {
+  name: 'Last Train',
+  size: [1672, 941],
+  reference: 'concepts/last-train.png',
+  empty: 'concepts/last-train-quiet.png',
+  anchors: [
+    [217,230,284,342,117], [1301,728,1407,877,105], [762,527,800,582,21],
+    [119,381,192,490,65], [1466,732,1563,885,92], [527,655,571,720,24],
+    [337,541,411,652,94], [990,592,1033,641,18], [119,696,192,804,85],
+    [717,655,760,718,20], [646,883,707,941,54], [438,401,485,494,12],
+    [818,595,850,642,10], [217,848,279,941,91], [748,882,812,941,42],
+    [621,476,646,520,10], [657,655,694,717,12], [1557,504,1579,534,8],
+    [526,741,571,804,16], [894,575,915,605,6], [658,478,684,518,7],
+    [818,528,849,579,8], [1115,798,1148,838,6], [1011,797,1031,836,7],
+    [991,797,1010,835,6], [914,791,934,811,5], [927,655,950,677,4],
+    [894,655,916,677,4], [1153,545,1171,570,4], [1177,545,1195,570,4],
+    [1200,545,1219,570,4], [1245,545,1263,570,4]
+  ],
+  // Secondary receivers for each room. A sill, wet roof or brick catches
+  // the same light without making a second occupant.
+  reflections: [
+    [0,257,339,331,448], [6,330,501,407,541], [13,218,741,425,936], [6,243,450,364,508],
+    [1,1210,888,1456,941], [4,1456,886,1620,941],
+    [17,1392,619,1535,639], [10,600,816,744,838],[21,819,655,849,675]
+  ],
+  motions: [
+    // The lip is the last visible row of each plume. Wind, height and
+    // apparent size are in drawing units, the density grid in UHD pixels.
+    {kind:'vapor',x:607.5,y:420,dx:59,h:89,period:6.6,seed:1.3,
+      radius:2.55,step:4,opacity:.49,color:'178,183,244'},
+    {kind:'vapor',x:669,y:791,dx:72,h:83,period:5.2,seed:7.6,
+      radius:4.5,step:4,opacity:.55,color:'181,170,226'},
+    {kind:'vapor',x:1445,y:571,dx:46,h:114,period:7.3,seed:12.6,
+      radius:4,step:5,opacity:.39,color:'165,166,233'},
+    {kind:'vapor',x:932.5,y:544,dx:41,h:56,period:5.7,seed:2.9,
+      radius:2.2,step:3,opacity:.36,color:'171,176,234'},
+    {kind:'vapor',x:1213.5,y:516,dx:53,h:76,period:6.1,seed:4.7,
+      radius:1.85,step:3,opacity:.27,color:'165,161,222'},
+    {kind:'beacon', x:1271,y:298,period:3.6},
+    {kind:'glint', x:1332,y:907,span:84,period:4,anchor:1},
+    {kind:'glint', x:1486,y:920,span:74,period:3,anchor:4},
+    {kind:'glint', x:633,y:827,span:97,period:5,anchor:10},
+    {kind:'glint', x:1144,y:919,span:52,period:5.5}
+  ],
+  events: [
+    {kind:'aircraft',excludes:['passage','meteor','shower'],start:[90,220],repeat:[320,700],duration:53,
+      from:[565,271],to:[1640,91]},
+    {kind:'shower',excludes:['meteor'],start:[720,1500],repeat:[1200,2600],duration:300,wind:.145,
+      layers:[{count:710,speed:297,length:7,alpha:.105},
+        {count:290,speed:480,length:14,alpha:.16}],
+      pools:[[1290,905,110,1],[1120,919,68],[613,821,118,10],[1399,625,90,17],[1495,914,69,4]]},
+    {kind:'passage', start:[300,420], repeat:[300,420], duration:14,
+      opening:8, gaps:[[0,0,9,79],[13,22,5,57],[21,0,366,79],[13,0,8,22]],
+      from:-320, to:436, path:[[820,692],[822,683],[828,675],[943,673],[1080,670],[1101,673],
+      [1108,681],[1108,718],[1103,726],[1094,732],[1032,732],[1023,726],
+      [835,726],[823,721],[820,714]], edge:[[1176,658],[1182,671],[1185,674],[1185,690],[1186,692],[1186,737]], tail:[823,711], clip:[799,658,1186,737], light:[1101,708]},
+    {kind:'meteor',start:[240,2400],repeat:[1800,5400],duration:1.7,
+      from:[937,22],to:[701,140]},
+    {kind:'blink',start:[9,26],repeat:[19,59],duration:0.44,at:[1302,579]},
+    {kind:'shadow',start:[34,89],repeat:[65,155],duration:4.1,
+      // Paths confined to visible glass, interrupted by the pane frames.
+      panes:[{anchor:0,rects:[[222,287,246,329],[251,289,275,330]]},
+             {anchor:1,rects:[[1318,802,1345,861],[1353,802,1401,863]]},
+             {anchor:8,rects:[[125,754,147,792],[153,753,181,792]]}]}
+  ]
+}

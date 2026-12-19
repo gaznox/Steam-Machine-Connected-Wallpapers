@@ -1,0 +1,33 @@
+# Last Train · Steam integration and shared presence
+
+The original web project and Steam installation are untouched. The two distributed packages run offline. The [service and deployment guide](server/README.md) covers building the connected version.
+
+## Verified in this workspace
+
+- The offline and diagnostic builds passed ZIP integrity checks. The online and endpoint-enabled diagnostic packages were built with a placeholder hostname and installed into a temporary Steam directory.
+- Eighteen tests cover installation, scene timing, weather, shared glow, vapor, leases, reconnection, 32 and 64 position layouts, overflow and Worker behavior.
+- Packaged scripts ran against a simulated Steam host and Skia canvas. Checks included two viewers, short previews, wake, page teardown, freeze and resume, a stalled compositor and the diagnostic probe.
+- Tests exchanged WebSocket frames over in-memory streams. A separate synthetic burst exercised 1,000 sessions in the room. The Cloudflare Worker passed a Wrangler dry run. Network throughput and production costs remain unmeasured.
+- [Night Shower](review/night-shower-4k.mp4) shows scripted arrivals and departures during rain at 3840 × 2160 and 30 fps with no audio. The live renderer never simulates visitors.
+- Outside the five animated vents the opening frame matched the approved source drawn at 3840 × 2160. Compared with the prior build at 0, 0.033, 1.25, 4, 9, 14 and 60 seconds, no pixels changed outside those regions. Inspected all five exposed backgrounds and plumes at multiple time offsets and the encoded detail clip. Inspected the rendered original, solo and empty states, the left fire escape and curtains, a departing train, an arrival, the cleared viaduct, a silhouette and meteor. Also inspected decoded video frames and 1280 × 720 scale previews. The final MP4 is 18 seconds of 3840 × 2160 H.264 at 30 fps with no audio stream.
+- The first pass pulled a static pole along with the train. The moving region now excludes that area and clips behind the near roof. The rail strip and some spill edges may still differ slightly from the illustrated still as the train clears or rooms go dark.
+
+## Hardware gate
+
+Local TCP binding and Chromium startup both returned EPERM in this environment. The browser smoke test and on-device Steam test remain open. The 30 fps value is a cap, not a hardware performance measurement.
+
+Test a genuine idle launch, settings preview, controller wake, suspend and resume. Confirm that Steam displays the full canvas at 4K and inspect frame pacing, memory and power. Check which visibility events Steam actually dispatches. Test outbound WSS with an authorized staging service before connecting a public population. The online build waits for ten seconds of visible animation on Steam. Longer settings previews may still join. Check for a reliable way to distinguish them on the device. The diagnostic build never joins. Keep the original web project's room separate.
+
+## Original local clock variant before the moving Moon
+
+The standalone Last Train Cycle package has its own directory and installer target. The original artwork ZIP and diagnostic ZIP retained their SHA-256 hashes. The new package was installed only into a temporary test directory. All 21 unit tests passed. The simulated host loaded the real bundles and compared every pixel of five nighttime frames between the original and the cycle, including the departing train and moving steam. Noon and midnight wake tests passed. Room contrast and continuity checks passed across the lighting stops. No live service, browser or Steam hardware was used for these checks.
+
+## Moving Moon
+
+The current Last Train Cycle replaces the painted disc and its glow. The original night-only and diagnostic ZIPs are byte-for-byte unchanged. The cycle package passed an archive test and a temporary installation. The simulated host checks all nighttime pixels outside the two lunar areas, the absence of a second disc, wake behavior and room contrast. All 25 unit tests passed, including 12 phase reference instants, midnight, bright-side orientation and skyline masking.
+
+The new 20-second preview is a silent 3840 × 2160 H.264 time-lapse at 30 fps. The original day and night film remains available for comparison. The offline build uses the device clock. The scene approximates rise and set times without coordinates. Actual Steam hardware performance remains unverified.
+
+## Multiplayer reconnect test
+
+Run `node tests/reconnect.test.js` with Node 22. The simulated hour starts with 96 clients in the 32 and 64 position layouts. Every minute, 24 clients reconnect within the grace period and retain their slots. Another 32 connections are dropped and allowed to expire before replacements arrive. Each checkpoint checks every connected client's snapshot. The final wake clears all sessions. This uses WebSocket frames on in-memory streams. It measures correctness under churn, not internet latency or server capacity.
