@@ -87,7 +87,13 @@ The [staging guide](server/README.md) covers deployment and testing. Building wi
 
 The original drawing is 1672 × 941. We preserve its entire composition by sampling it once onto a 3840 × 2160 canvas, with no generative redraw or crop. Its pixel detail comes from the source. The renderer keeps the full 4K buffer and fits it into the display, letterboxing other aspect ratios. It uses Canvas 2D and limits animation to 30 fps.
 
-The five rooftop plumes use [a single moving density field per vent](engine/vapor.js). Each field follows the wind, rolls into smaller eddies and thins with height. The [background plate](scenes/last-train/clear.png) is sampled only behind the original steam trails. The scene starts with the plumes already flowing.
+The five rooftop plumes use [a single moving density field per vent](engine/vapor.js). Each field follows the wind, rolls into smaller eddies and thins with height. A shared [breeze](engine/wind.js) wanders in strength and heading, so plumes lean right most of the time, stand up in lulls and sometimes blow back to the left. Gusts cross the city from near roofs to far ones. Distant plumes climb more slowly and shrug off small eddies. Weather differs each time the screensaver loads. The [background plate](scenes/last-train/clear.png) is sampled only behind the original steam trails. The scene starts with the plumes already flowing.
+
+### Live sky study
+
+[One hour](review/sky-one-hour-preview.mp4) · [One day](review/sky-one-day-preview.mp4) · [Twenty skies](review/sky/sheet.png)
+
+A [WebGL sky](engine/sky.js) with volumetric clouds is being prepared for this scene and is not in the packages yet. [Weather](engine/climate.js) is a pattern that blows across the city, so fronts arrive from the horizon instead of fading in. The [sun and moon](engine/heavens.js) light the clouds according to how dense they are. Run `npm run build` and `npm run cycle` first, then `npm run sky:stills` or `npm run sky:film`. Both need the Playwright Chromium and a GPU.
 
 Last Train adds a distant aircraft and occasional five-minute showers with fine rain and rooftop ripples. The first shower is scheduled 12–25 minutes into a session.
 

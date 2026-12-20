@@ -1,7 +1,9 @@
 // Project a trail of expanding parcels into one density field. Each parcel
 // has a fixed birth time, so changes travel up the plume and a skipped frame
 // never pauses the wind. Coordinates here are in the scene's drawing units.
-const {sin,cos,exp,floor,ceil}=Math
+import {createWind,noise} from './wind.js'
+const {sin,cos,exp,floor,ceil,min,max}=Math
+const PARCELS=64
 const smooth=u=>u*u*(3-2*u)
 
 function deposit(field,stride,rows,x,y,rx,ry,tilt,mass){
@@ -18,35 +20,68 @@ function deposit(field,stride,rows,x,y,rx,ry,tilt,mass){
   }
 }
 
-export function createVapor(m,sx,sy){
+export function createVapor(m,sx,sy,wind=createWind()){
   // Match the square edges of the drawing without fractional-pixel seams.
   const step=m.step
   const originX=Math.round(m.x*sx),originY=Math.round(m.y*sy)
-  const left=ceil(m.h*.4*sx/step)
-  const cols=left+ceil((m.dx+m.h*.89)*sx/step)
-  const rows=ceil(m.h*1.35*sy/step)
+  // Room for a full gust to the right, a lighter one back to the left and
+  // the taller column that stands up in a lull.
+  const left=ceil((m.dx*.95+m.h*.4)*sx/step)
+  const cols=left+ceil((m.dx*1.3+m.h*.75)*sx/step)
+  const rows=ceil(m.h*1.5*sy/step)
   const x0=originX-left*step,y0=originY-rows*step
   const density=new Float32Array(cols*rows)
   const seed=m.seed
   const night=m.color.split(',').map(Number)
   let color,palette
+  // Distant steam is bigger than it looks, so it has to roll more slowly.
+  const pace=m.pace??1
+  const breeze=wind(m)
+  const gusts=Array(PARCELS+1)
+  // Where the middle of the stream is at each age, in drawing units.
+  const pathX=new Float32Array(PARCELS),pathY=new Float32Array(PARCELS)
+
+  // A parcel has been pushed by every gust since it left the pipe, so add
+  // up the wind it met at each age. A gust bends the young steam at once
+  // and the bend then climbs the plume. Rise slackens as the wind lays the
+  // plume over. Steady wind of 1 gives the authored curve exactly.
+  function follow(time){
+    for(let j=0;j<=PARCELS;j++)gusts[j]=breeze(time-j*m.period/PARCELS)
+    for(let n=0;n<PARCELS;n++){
+      const age=(n+.5)/PARCELS
+      let x=0,y=0
+      for(let k=0;k<=n;k++){
+        const from=k/PARCELS,to=min(age,(k+1)/PARCELS)
+        const {across,strength}=gusts[n-k]
+        x+=across*(to*to*(1.72-.72*to)-from*from*(1.72-.72*from))
+        y+=(to*(1.22-.22*to)-from*(1.22-.22*from))*
+          max(.82,min(1.12,1-.2*(strength-1)))
+      }
+      // Ease into the extremes instead of meeting the edge of the grid.
+      pathX[n]=m.dx*(x>1?1+.35*Math.tanh((x-1)/.35):x<-.4?-.4-.4*Math.tanh((-x-.4)/.4):x)
+      pathY[n]=m.h*y
+    }
+  }
 
   function fieldAt(time){
     density.fill(0)
+    follow(time)
     // Sample the full emission history at midpoint ages. This keeps a
     // steady stream at the source even when the frame interval varies.
-    for(let n=0;n<64;n++){
-      const u=(n+.5)/64,born=time-u*m.period
-      // Fast vertical jet at the lip. It slows as it entrains cool air and
-      // turns into the prevailing wind. Average the gust over its travel.
-      const lift=u*(1.22-.22*u)
-      const wind=1+.15*sin(.42*(time+born)/2)+.105*sin(.83*born+seed)
-      const a=born*2.5+seed,b=born*4.1+seed*2
-      const radius=m.radius+m.h*(.19*u+.025*sin(u*3.14))
+    for(let n=0;n<PARCELS;n++){
+      const u=(n+.5)/PARCELS,born=time-u*m.period
+      // Wandering phases keep the billows from ticking like a clock.
+      const roll=born*pace
+      const a=roll*2.5+seed+1.5*noise(seed*10|0,roll/3.1)
+      const b=roll*4.1+seed*2+1.5*noise(seed*10+7|0,roll/2.3)
+      const {across,along}=gusts[n]
+      // Steam blown toward the viewer swells a little, and away shrinks.
+      const radius=(m.radius+m.h*(.19*u+.025*sin(u*3.14)))*
+        (1-.14*u*max(-1,min(1,along)))
       const curl=a+u*4.2
-      const x=m.dx*u*u*(1.72-.72*u)*wind+
-        m.h*u*(.089*sin(a)+.06*cos(b)+.05*sin(1.28*born+seed))
-      const y=m.h*(lift+.043*u*sin(b+u*2))
+      const x=pathX[n]+
+        m.h*u*(.089*sin(a)+.06*cos(b)+.05*sin(1.28*roll+seed))
+      const y=pathY[n]+m.h*.043*u*sin(b+u*2)
       const strength=(.87+.17*sin(a*1.23)+.13*sin(b*.58))*
         (1-smooth(u))*(.58+.42*Math.min(1,u*9))
       // The two sides of a billow roll at different rates. Combine their
@@ -57,8 +92,8 @@ export function createVapor(m,sx,sy){
         const cy=y+radius*.48*cos(spin)
         const r=radius*(.9+.16*sin(spin*1.3))
         deposit(density,cols,rows,left-.5+cx*sx/step,rows-.5-cy*sy/step,
-          r*sx/step,r*.92*sy/step,-u*r*.5*sx/step,
-          strength*m.h/(64*radius))
+          r*sx/step,r*.92*sy/step,-u*r*.5*across*sx/step,
+          strength*m.h/(PARCELS*radius))
       }
     }
     return density
@@ -87,7 +122,12 @@ export function createVapor(m,sx,sy){
     c.save()
     c.resetTransform()
     const travel=time/m.period
-    for(let j=0;j<rows;j++){
+    for(let j=0,n=PARCELS-1;j<rows;j++){
+      // The eddies ride with the stream, so find its middle on this row.
+      const rise=(rows-j-.5)*step/sy
+      while(n>0 && pathY[n-1]>=rise)n--
+      const y0n=n?pathY[n-1]:0,x0n=n?pathX[n-1]:0
+      const middle=(x0n+(pathX[n]-x0n)*min(1,max(0,(rise-y0n)/(pathY[n]-y0n))))*sx/step
       const height=(rows-j-.5)*drift
       const age=height*(.8+.2*height)
       const flow=(age-travel)*32+seed
@@ -96,8 +136,8 @@ export function createVapor(m,sx,sy){
       let start=0,prev=0
       for(let i=0;i<=cols;i++){
         let alpha=0
-        if(i<cols && Math.abs(i-left-m.dx/m.h*height*height/drift)<8+height*.68/drift){
-          const u=((i-left+.5)*drift-m.dx/m.h*age*age*(1.72-.72*age))*27
+        if(i<cols && Math.abs(i-left-middle)<8+height*.8/drift){
+          const u=(i-left+.5-middle)*drift*27
           const a=sin(flow+sin(u+flow*.32))
           const b=cos(u*1.65+wobble*2)
           const dx=rough*(a+.43*sin(2.5*flow+b*2))

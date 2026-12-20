@@ -22,6 +22,8 @@ async function mount(folder,textures){
   const environment={
     location:new URL('file:///index.html'),console,addEventListener,
     document:{querySelector:()=>canvas,createElement:()=>createCanvas(1,1),addEventListener},
+    // Both bundles must draw the same weather to be compared.
+    Math:Object.assign(Object.create(Math),{random:()=>.5}),
     Date:class extends Date{constructor(){super(wall)}},
     requestAnimationFrame(fn){next=fn;return 1},
     cancelAnimationFrame(){next=undefined},

@@ -7,6 +7,8 @@ const buffer=document.createElement('canvas')
 buffer.width=canvas.width
 buffer.height=canvas.height
 const pack=SCENE
+// Different weather each time the screensaver loads.
+if(pack.wind)pack.wind.seed=Math.floor(Math.random()*1e6)
 const local=location.protocol==='http:' && ['127.0.0.1','localhost'].includes(location.hostname)
 const steam=location.protocol==='https:' && location.hostname.endsWith('.steamscreensavers.host')
 const endpoint=steam ? ENDPOINT : local ? 'ws://'+location.host+'/presence' : ''

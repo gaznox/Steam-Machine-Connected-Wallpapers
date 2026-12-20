@@ -2,6 +2,7 @@ import {lighting,sunPainter} from './cycle.js'
 import {moonPosition,moonPainter} from './moon.js'
 import {shower,aircraft} from './weather.js'
 import {createVapor} from './vapor.js'
+import {createWind} from './wind.js'
 const range=([lo,hi],rng)=>lo+(hi-lo)*rng()
 const tau=Math.PI*2
 
@@ -163,7 +164,8 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface){
   const drawMoon=pack.cycle?.moon && moonPainter(makeCanvas,art.sky,sx,sy,pack.cycle.moon)
   let light,lastHour,moon,lastSecond
   let previous=[],dirty=[],initial=true
-  const plumes=pack.motions.filter(m=>m.kind==='vapor').map(m=>createVapor(m,sx,sy))
+  const wind=createWind(pack.wind)
+  const plumes=pack.motions.filter(m=>m.kind==='vapor').map(m=>createVapor(m,sx,sy,wind))
   const otherMotions=pack.motions.filter(m=>m.kind!=='vapor')
   const train=pack.events.find(e=>e.kind==='passage')
   function saveRect(x,y,r,b){

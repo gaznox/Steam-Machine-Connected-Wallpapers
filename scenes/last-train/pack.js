@@ -25,18 +25,23 @@ export const pack = {
     [1,1210,888,1456,941], [4,1456,886,1620,941],
     [17,1392,619,1535,639], [10,600,816,744,838],[21,819,655,849,675]
   ],
+  // Shared breeze. Speed is how fast a gust crosses the city in metres per
+  // second. Focal turns a distance in metres into drawing units per metre.
+  wind: {seed:1,speed:3.5,center:836,focal:800},
   motions: [
     // The lip is the last visible row of each plume. Wind, height and
     // apparent size are in drawing units, the density grid in UHD pixels.
-    {kind:'vapor',x:607.5,y:420,dx:59,h:89,period:6.6,seed:1.3,
+    // Distance is metres from the viewer, judged from the windows beside
+    // each vent. Far plumes are larger, so they climb and roll more slowly.
+    {kind:'vapor',x:607.5,y:420,dx:59,h:89,period:7.6,seed:1.3,distance:45,pace:0.87,
       radius:2.55,step:4,opacity:.49,color:'178,183,244'},
-    {kind:'vapor',x:669,y:791,dx:72,h:83,period:5.2,seed:7.6,
+    {kind:'vapor',x:669,y:791,dx:72,h:83,period:5.2,seed:7.6,distance:18,pace:1,
       radius:4.5,step:4,opacity:.55,color:'181,170,226'},
-    {kind:'vapor',x:1445,y:571,dx:46,h:114,period:7.3,seed:12.6,
+    {kind:'vapor',x:1445,y:571,dx:46,h:114,period:7.3,seed:12.6,distance:12,pace:1,
       radius:4,step:5,opacity:.39,color:'165,166,233'},
-    {kind:'vapor',x:932.5,y:544,dx:41,h:56,period:5.7,seed:2.9,
+    {kind:'vapor',x:932.5,y:544,dx:41,h:56,period:7.4,seed:2.9,distance:60,pace:0.77,
       radius:2.2,step:3,opacity:.36,color:'171,176,234'},
-    {kind:'vapor',x:1213.5,y:516,dx:53,h:76,period:6.1,seed:4.7,
+    {kind:'vapor',x:1213.5,y:516,dx:53,h:76,period:9,seed:4.7,distance:80,pace:0.68,
       radius:1.85,step:3,opacity:.27,color:'165,161,222'},
     {kind:'beacon', x:1271,y:298,period:3.6},
     {kind:'glint', x:1332,y:907,span:84,period:4,anchor:1},
