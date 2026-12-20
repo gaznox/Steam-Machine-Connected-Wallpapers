@@ -15,9 +15,9 @@ export async function createLive(canvas,pack,load,makeCanvas){
     art,info:sky.info,sync:sky.sync,
     city:makeCanvas(canvas.width,canvas.height),
     buffer:makeCanvas(canvas.width,canvas.height),
-    present(state,patches=[],flyers){
+    present(state,patches=[],flyers,detail=1){
       for(const patch of patches)sky.patch(patch)
-      sky({...state,flyers},this.city)
+      sky({...state,flyers,detail},this.city)
     }
   }
 }

@@ -7,6 +7,8 @@ film(){ local out=$1; shift; node tools/sky-film.js "$@" | ffmpeg -hide_banner -
 case "${1:-all}" in real|all) film live-real-speed.mp4 night "${START:-2026-12-24T21:00:00}" 60 1800 "${WIDTH:-1920}";; esac
 case "${1:-all}" in hour|all) film live-one-hour.mp4 cycle "${START:-2026-12-24T13:00:00}" 3600 1800 "${WIDTH:-1920}";; esac
 case "${1:-all}" in day|all) film live-one-day.mp4 cycle "${START:-2026-12-24T00:00:00}" 86400 1800 "${WIDTH:-1920}";; esac
+# Ten unbroken minutes exactly as the screensaver would play them.
+if [ "${1:-all}" = watch ]; then WATCH=${WATCH:-7} film ten-minutes.mp4 cycle "${START:-2026-12-24T18:02:00}" 600 18000 "${WIDTH:-1920}"; fi
 # Close-ups around one spot, night then day. CROP is left,top,width.
 if [ "${1:-all}" = close ]; then
   export CROP=${CROP:-1290,490,220} FROM=${FROM:-104}; WIDTH=${WIDTH:-1280}

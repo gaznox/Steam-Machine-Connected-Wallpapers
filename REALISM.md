@@ -25,7 +25,7 @@ The scene looks good but its parts ignore each other. Steam bends in a wind the 
 | 5 | Rain and roofs that get wet and dry | 1 | A storm arriving, raining and drying | Built, in review |
 | 6 | Rooms and drifting haze | 1 | Close-ups of four rooms, then the full scene | Built, in review |
 | 7 | Headlights, birds, aircraft behind clouds | 1 | One clip per event | Built, in review |
-| 8 | Tuning, speed, packaging | all approved | Ten unbroken minutes at real speed | Waiting |
+| 8 | Tuning, speed, packaging | all approved | Ten unbroken minutes at real speed | Built, in review |
 
 ## Rules for every phase
 
@@ -128,8 +128,8 @@ The city is drawn on its own transparent canvas and still redraws only its small
 
 ### 8 · Tune and package
 - Watch ten quiet minutes and remove anything distracting.
-- Automatic quality steps: cloud samples, then cloud resolution, then shadows. Changes are gradual.
-- Rebuild offline, online and Random Online packages, previews and documentation.
+- Automatic quality steps: cloud samples, then cloud resolution. Changes are gradual. Shadows stay, since they cost only 0.1 ms.
+- Rebuild offline packages, previews and documentation. Online and Random Online packages need a `PRESENCE_URL` and are not built yet.
 
 ## Checks
 

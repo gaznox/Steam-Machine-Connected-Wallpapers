@@ -91,15 +91,27 @@ The five rooftop plumes use [a single moving density field per vent](engine/vapo
 
 The vine, the window box, four potted plants and the two nearest antennas [move in the same breeze](engine/sway.js). They are [cut from the painting](scenes/last-train/plants.js) at build time, with the wall, haze or sky behind them repaired. Plants open in their painted pose, follow gusts as they cross the roofs and keep the light of the room beside them. Opened straight from disk they stay still, because a browser will not let the page read its own pictures there.
 
+### What moves
+
+[Train](review/train.mp4) · [Cat](review/cat.mp4) · [Rain](review/rain.mp4) · [Rooms and mist](review/rooms-and-mist.mp4) · [Background life](review/background-life.mp4)
+
+- The [train](engine/train.js) pulls away or glides in with weight. Its windows light the viaduct and the puddles below.
+- The [cat](engine/cat.js) breathes, flicks an ear, washes and looks up when a train passes.
+- [Rain](engine/world.js) falls from storms overhead at three distances. Roofs darken, then dry over about an hour.
+- Each [room](engine/rooms.js) has its own warmth and switches on in its own way. Five rooms sometimes watch a screen. None of this can light an empty room.
+- [Cars](engine/street.js) pass behind the viaduct, mostly in the evening. Birds cross at first and last light. Clouds hide aircraft and meteors.
+
 ### Live sky
 
 [A minute at real speed](review/live-real-speed.mp4) · [One hour in a minute](review/live-one-hour.mp4) · [Twenty skies](review/sky/sheet.png)
 
 Last Train and Last Train Cycle draw a [WebGL sky](engine/sky.js) with volumetric clouds behind the city. [Weather](engine/climate.js) is a pattern that blows across the city, so fronts arrive from the horizon instead of fading in. The [sun and moon](engine/heavens.js) light the clouds according to how dense they are. The city answers: cloud shadows cross the roofs, sunlight leaves the walls when the sun is covered, wet roofs reflect the sky, and storms dim everything except lamps and occupied rooms. Every effect reads the same [world](engine/world.js), and each can be switched off under `sky.effects` in the [scene definition](scenes/last-train/pack.js). Weather follows world time, so all viewers share it. It is not a local forecast.
 
-The painted sky returns by itself without WebGL2, without a graphics chip, or when index.html is opened straight from disk. Use `npm start` to preview the live sky on a computer. `npm run live:check` tests both versions in Chromium and needs a GPU. Run both builds first. `npm run sky:stills` and `bash tools/sky-film.sh` recreate the stills and films.
+When frames keep arriving late, the [clouds lose detail](engine/pace.js) gradually, and regain it after a long smooth spell. Steam Check shows the current level.
 
-Last Train adds a distant aircraft and occasional five-minute showers with fine rain and rooftop ripples. The first shower is scheduled 12–25 minutes into a session. With the live sky it also waits for a storm overhead.
+The painted sky returns by itself without WebGL2, without a graphics chip, or when index.html is opened straight from disk. Use `npm start` to preview the live sky on a computer. `npm run live:check` tests both versions in Chromium and needs a GPU. Run both builds first. `npm run hour:check` plays an hour quickly and fails if memory grows. `npm run sky:stills` and `bash tools/sky-film.sh` recreate the stills and films.
+
+Last Train adds a distant aircraft. Under the painted sky it also has occasional five-minute showers with fine rain and rooftop ripples, the first 12–25 minutes into a session. Under the live sky, rain follows the weather instead.
 
 The [scene definition](scenes/last-train/pack.js) owns the 32 light regions, reflected light, train path, foreground exclusions, events and timing. The [authoring step](scenes/last-train/bake.js) generates an atlas of individual shadow masks. The train uncovers a narrow color-matched rail strip from the quiet study. The sky, facades, scenery and fire escapes remain registered. Small distant lights are decorative. The original light positions constrain this first set of rooms.
 

@@ -4,6 +4,7 @@ import {Timeline,fade,intensity} from './scene.js'
 import {shown} from './rooms.js'
 import {join} from './presence.js'
 import {createLive} from './live.js'
+import {createPace} from './pace.js'
 import {createWorld} from './world.js'
 let canvas=document.querySelector('canvas')
 const pack=SCENE
@@ -60,6 +61,7 @@ async function start(){
   const solo=Array(count).fill(0),glow=Array(count).fill(0)
   const offline=pack.offline ? [...pack.offline] : Array(count).fill(1)
   let date,sampled,epoch
+  const pace=createPace()
   let targets,frame,started,last,timeline,connection,seen
   function state(counts,self){
     if(!counts){targets=offline;return}
@@ -88,8 +90,8 @@ async function start(){
       seen=false
     }
     if(!render){last=now;frame=requestAnimationFrame(tick);return}
-    const elapsed=now-started
-    if(!elapsed || now-last>=1000/30-.5){
+    const elapsed=now-started,due=!elapsed || now-last>=1000/30-.5,detail=pace(now,due)
+    if(due){
       if(endpoint && !connection && elapsed>=warmup)connection=join(endpoint,count,state,undefined,()=>{targets=offline})
       connection?.tick(now)
       if(endpoint)fade(levels,targets,Math.min(.25,(now-last)/1000))
@@ -103,13 +105,14 @@ async function start(){
       // Scenes with homes let each light come on in its own way.
       if(pack.screens)for(let i=0;i<count;i++)glow[i]=shown(i,levels[i])
       render(time,pack.screens?glow:levels,timeline.at(time,levels,live && (e=>world.allows(e,utc,local))),local,date?.getTime(),sky?.air)
-      live?.present(sky,render.patches,render.flyers)
+      live?.present(sky,render.patches,render.flyers,detail)
       if(!elapsed)canvas.setAttribute?.("data-rendered","true")
       last=now
     }
     frame=requestAnimationFrame(tick)
   }
   function stop(){
+    pace.rest()
     cancelAnimationFrame(frame)
     frame=started=undefined
     connection?.close()

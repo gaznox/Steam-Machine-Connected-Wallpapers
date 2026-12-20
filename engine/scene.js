@@ -231,7 +231,9 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface,wind=cr
   }
   // Air is what the weather is doing to everything outdoors.
   function render(time,levels,events=[],hour,utcMs,air=still){
-    const opening=time===0
+    // The still picture, train and all. In any other light the train is drawn
+    // like every later one, or it would show through itself.
+    const opening=time===0 && !(open && pack.cycle && lighting(pack.cycle,hour))
     let changed=false
     if(drawMoon && utcMs===undefined)utcMs=Date.now()
     const clockMoved=hour!==lastHour
@@ -242,7 +244,7 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface,wind=cr
       lastHour=hour
       light=next
     }
-    if(drawMoon && (opening || clockMoved || lastSecond!==Math.floor(utcMs/1000))){
+    if(drawMoon && (opening || initial || clockMoved || lastSecond!==Math.floor(utcMs/1000))){
       const next=moonPosition(pack.cycle,hour,utcMs,light?.daylight||0)
       changed=changed || !!moon || !!next
       moon=next

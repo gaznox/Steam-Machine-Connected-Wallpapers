@@ -6,6 +6,7 @@
 // Higher sheets are thin enough to treat as flat. The volume is measured at
 // half resolution, then given its edges, tones and color at full 4K.
 import {CELLS} from './climate.js'
+import {clouds as quality} from './pace.js'
 const ROWS=12
 const screen=`#version 300 es
 void main(){
@@ -115,6 +116,7 @@ float density(vec3 p,vec4 low,bool fine,float lod){
 const marchShader=head+common+cloudy+`
 uniform vec2 cell;       // drawing units per target pixel
 uniform float rows;
+uniform float samples;
 uniform vec3 light;
 out vec4 o;
 void main(){
@@ -123,11 +125,12 @@ void main(){
   if(r.y<.004){o=vec4(0.,0.,1.,1.);return;}
   float from=BASE/r.y,to=min((BASE+DEEP)/r.y,from+9.);
   if(from>46.){o=vec4(0.,0.,1.,1.);return;}
-  const int N=64;
-  float ds=(to-from)/float(N),T=1.,lit=0.,sky=0.,far=0.,w=0.;
+  int N=int(samples);
+  float ds=(to-from)/samples,T=1.,lit=0.,sky=0.,far=0.,w=0.;
   float lod=clamp(log2(from*.16),0.,3.);
   float s=from+ds*.5;
-  for(int i=0;i<N;i++){
+  for(int i=0;i<64;i++){
+    if(i>=N)break;
     vec3 p=r*s;
     vec4 low=weather(p.xz,.25);
     float d=density(p,low,true,lod);
@@ -182,6 +185,7 @@ void main(){
 
 const paintShader=head+common+`
 uniform sampler2D clouds;
+uniform vec2 used;        // the part of it measured this time
 uniform vec2 scale;       // target pixels per drawing unit
 uniform vec2 size;        // target pixels
 uniform vec2 city;        // storm and haze overhead
@@ -246,10 +250,10 @@ vec3 row(vec3 t[${ROWS}],float y){
 // Smooth interpolation of the half-size measurements. Plain linear sampling
 // would show its diamond pattern once the tones are separated.
 vec4 measure(vec2 uv){
-  vec2 n=vec2(textureSize(clouds,0)),p=uv*n-.5,c=floor(p),f=p-c;
+  vec2 n=vec2(textureSize(clouds,0)),p=uv*used-.5,c=floor(p),f=p-c,end=used-.5;
   vec2 f2=f*f,f3=f2*f;
   vec2 w0=(1.-f)*(1.-f)*(1.-f)/6.,w1=(4.-6.*f2+3.*f3)/6.,w3=f3/6.,w2=1.-w0-w1-w3;
-  vec2 a=w0+w1,b=w2+w3,p0=(c-.5+w1/a)/n,p1=(c+1.5+w3/b)/n;
+  vec2 a=w0+w1,b=w2+w3,p0=min(c-.5+w1/a,end)/n,p1=min(c+1.5+w3/b,end)/n;
   return (texture(clouds,p0)*a.x+texture(clouds,vec2(p1.x,p0.y))*b.x)*a.y
     +(texture(clouds,vec2(p0.x,p1.y))*a.x+texture(clouds,p1)*b.x)*b.y;
 }
@@ -477,7 +481,10 @@ void main(){
   // Warm masonry is where the sun was painted. Without it the wall falls
   // back to the same cool tone as the part that was already in shade.
   float sunny=smoothstep(.04,.22,color.r-color.b)*smoothstep(.5,.64,color.b/max(color.r,.01));
-  vec3 cool=tone*vec3(.93,.98,1.27)*mix(1.,.68,sunny);
+  // At dawn and dusk shade is violet, and the far haze keeps its own glow.
+  float twilight=hours.y+hours.w;
+  sunny*=1.-.75*m.b*twilight;
+  vec3 cool=tone*mix(vec3(.93,.98,1.27),vec3(1.03,.85,1.25),twilight)*mix(1.,.68,sunny);
   color=mix(color,cool,sunny*lost*beams.x);
   float dimmer=lost*(.4+.6*smoothstep(.05,.5,tone));
   color*=mix(vec3(1.),vec3(.70,.77,.89),dimmer*beams.x*(1.-.6*sunny));
@@ -674,7 +681,8 @@ export function createSky(canvas,[w,h],{effects={}}={}){
     })
     below={shadow,mirror,size,shade:compile(g,shadeShader),join:compile(g,paintShader,'CITY')}
   }
-  function render({rows,climate:m,sun,moon,phase,sunTint,glowTint,beam=0,tones=7,light=null,flyers,air={rain:0,wet:1},slant=[0,0,0],time=0},city){
+  function render({rows,climate:m,sun,moon,phase,sunTint,glowTint,beam=0,tones=7,light=null,flyers,air={rain:0,wet:1},slant=[0,0,0],time=0,detail=1},city){
+    const {samples,scale}=quality(detail),mW=Math.round(W*scale),mH=Math.round(H*scale)
     const moved=shifts(m)
     const shared=({at})=>{
       g.uniform1i(at.field,0)
@@ -689,11 +697,12 @@ export function createSky(canvas,[w,h],{effects={}}={}){
     g.activeTexture(g.TEXTURE0)
     g.bindTexture(g.TEXTURE_3D,field)
     g.bindFramebuffer(g.FRAMEBUFFER,target)
-    g.viewport(0,0,W,H)
+    g.viewport(0,0,mW,mH)
     g.useProgram(march.program)
     shared(march)
-    g.uniform2f(march.at.cell,w/W,h/H)
-    g.uniform1f(march.at.rows,H)
+    g.uniform2f(march.at.cell,w/mW,h/mH)
+    g.uniform1f(march.at.rows,mH)
+    g.uniform1f(march.at.samples,samples)
     // Hand the clouds from one light to the other through twilight. With no
     // moon up, what is left comes from the open sky.
     const s=direction(sun[0],sun[1]),n=direction(moon[0],moon[1]),day=phase[2]
@@ -710,6 +719,7 @@ export function createSky(canvas,[w,h],{effects={}}={}){
       shared(pass)
       const {at}=pass
       g.uniform1i(at.clouds,1)
+      g.uniform2f(at.used,mW,mH)
       g.uniform2f(at.scale,W/w,H/h)
       g.uniform2f(at.size,W,H)
       g.uniform2f(at.city,m.storm,m.haze)

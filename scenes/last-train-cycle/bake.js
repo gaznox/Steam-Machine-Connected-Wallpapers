@@ -50,7 +50,9 @@ function glass(x,y){
   return row>0 && row<97 && columns.some(([l,r])=>x>=l && x<=r)
 }
 function cityColor(p,k,x,y,r,g,b,day,dawn,focus){
-  const {near,green,lamp,depth,wet}=surface(x,y,r,g,b)
+  const {near,green:leafy,lamp,depth,wet}=surface(x,y,r,g,b)
+  // Nothing grows on the viaduct. Yellow there is the train's headlights.
+  const green=x>799 && x<1187 && y>650 && y<745?0:leafy
   const far=near?0:depth
   const bright=clamp((b-17)/91)
   const texture=(r*.36+g*.64-b*.445)*(1-lamp)**3

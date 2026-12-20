@@ -45,3 +45,13 @@ The third scene was recreated from a supplied reference with Codex image generat
 `npm run maple:check` passed: the installed bundle, offline residents, wake, daylight, all 64 windows at 23:00 and 13:00 and the local file server. At night the weakest window changes by 51 luminance and the median by 128. By day the weakest is window 25 at 16 and the median 73. Its upper panes are painted with a pale sky reflection. A fully occupied afternoon changed zero pixels outside the window spill areas and the two spares. All 36 unit tests passed, including the shared-room test with Maple Street, Last Train and Lantern Trail viewers. Lantern Trail was rebuilt and rechecked after the packager change that lets any scene supply its own renderer.
 
 An online package built with a placeholder `wss://` endpoint embedded the endpoint, installed into a temporary Steam directory as `maple-street-online` and was then deleted. No live service, browser or Steam hardware was used. Frame pacing and memory on a Steam Machine remain unmeasured. The four 4K textures add about 30 MB to the package.
+
+## Last Train realism
+
+[REALISM.md](REALISM.md) lists the phases and their status. Phases 3 to 8 were built in one run and are waiting for review. Each is its own commit.
+
+- Every effect is a function of time, so a frame is the same however it is reached. Each can be switched off under `sky.effects` or by removing its entry in the scene definition.
+- `npm run live:check` compares the live city with the painting under a clear sky, measures the contrast of every resident's window in all weather, and tries hosts without WebGL2 or a graphics chip. `npm run hour:check` plays an hour of the packaged scene and fails if memory grows.
+- `bash tools/sky-film.sh watch` films ten minutes exactly as the screensaver plays them. Watching it exposed two faults, both fixed: the first frame of Last Train Cycle showed the train through itself in daylight, and shaded haze turned grey-green at dusk.
+- On an RTX 4070 Ti a 4K frame takes about 11 ms, or 15 ms while a train passes. Drawing the city takes 6 ms of processor time and copying it to the graphics chip 1.7 ms. Automatic quality steps only lighten the clouds, about 3 ms, so they cannot help a machine held back by the other two.
+- Not tested: a Steam Machine, and any live service. Online packages were not rebuilt because no `PRESENCE_URL` is configured.

@@ -35,7 +35,7 @@ export async function openStage({cycle=false,width=W,effects={},scissor}={}){
     f.imageSmoothingQuality='high'
     // What is wanted: elapsed seconds, instant, local hour, occupancy, and
     // optionally a fixed sky and running events as [kind, progress].
-    window.paint=({time=20,utc,hour,levels,sky,seed=1,events=[],air})=>{
+    window.paint=({time=20,utc,hour,levels,sky,seed=1,events=[],air,detail})=>{
       const on=levels?pack.anchors.map((_,i)=>levels[i]??0):pack.anchors.map(()=>1)
       const running=events.map(([kind,p,dice=.1,pane])=>{const event=pack.events.find(e=>e.kind===kind);return {event,p,dice,pane:event.panes?.[pane||0]}})
       const state=world.at(hour,utc,time)
@@ -46,7 +46,7 @@ export async function openStage({cycle=false,width=W,effects={},scissor}={}){
       }
       Object.assign(state.air,air)
       draw(time,on,running,pack.cycle?hour:undefined,pack.cycle?utc:undefined,state.air)
-      live.present(state,draw.patches,draw.flyers)
+      live.present(state,draw.patches,draw.flyers,detail)
       return state
     }
     window.photo=async(q,type)=>{

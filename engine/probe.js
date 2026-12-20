@@ -2,6 +2,7 @@
 // launched from Preview. Do not include diagnostics in the regular saver.
 import {createRenderer,Timeline} from './scene.js'
 import {createLive} from './live.js'
+import {createPace} from './pace.js'
 import {createWorld} from './world.js'
 let canvas=document.querySelector('canvas')
 const panel=document.querySelector('output')
@@ -83,15 +84,19 @@ async function start(){
   const timeline=new Timeline({...pack,events:(live?world.events:pack.events).filter(e=>e.kind!=='birds')})
   const levels=pack.anchors.map(()=>1)
   assets='Loaded'
+  const pace=createPace()
+  let detail=1
   function draw(now){
-    if(!document.hidden && now-last>=1000/30-.5){
+    const due=!document.hidden && now-last>=1000/30-.5
+    detail=pace(now,due)
+    if(due){
       visible+=last?Math.min(250,now-last):0
       last=now
       const a=performance.now()
       const time=visible/1000,state=live && world.at(0,Date.now(),time)
       render(time,levels,timeline.at(time,levels),undefined,undefined,state?.air)
       const b=performance.now()
-      live?.present(state,render.patches,render.flyers)
+      live?.present(state,render.patches,render.flyers,detail)
       frames++
       // Wait for the GPU on a few frames each second to see its real cost.
       if(live && frames%6===0){
@@ -99,7 +104,7 @@ async function start(){
         times.push([b-a,performance.now()-b])
         if(times.length>40)times.shift()
         const middle=i=>times.map(v=>v[i]).sort((a,b)=>a-b)[times.length>>1].toFixed(1)
-        cost=middle(0)+' ms city   ·   '+middle(1)+' ms sky and light'
+        cost=middle(0)+' ms city   ·   '+middle(1)+' ms sky and light   ·   clouds '+Math.round(100*detail)+'%'
       }
       if(!since || now-since>=1000){
         fps=since?Math.round(1000*frames/(now-since)):0
