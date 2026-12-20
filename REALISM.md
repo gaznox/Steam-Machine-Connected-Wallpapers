@@ -1,6 +1,6 @@
 # Last Train realism · implementation system
 
-**Status: Phase 1 approved. Phase 2 has a one-plant test ready for review. Phase 0 still needs the Steam Machine test.**
+**Status: Phases 1 and 2 approved. Phases 3–8 are being built in one run, for review together. Phase 0 still needs the Steam Machine test.**
 
 The scene looks good but its parts ignore each other. Steam bends in a wind the plants do not feel, and a lit train crosses a city it never lights. In two quiet minutes about 2% of the pixels move. This plan gives every effect one shared world to react to, then adds effects in small, reviewable phases.
 
@@ -19,7 +19,7 @@ The scene looks good but its parts ignore each other. Steam bends in a wind the 
 | --- | --- | --- | --- | --- |
 | 0 | Shared world, switches, Steam Machine test | – | Nothing to look at | Built, needs your Steam Machine test |
 | 1 | Live sky in the screensaver, city reacts to it | 0 | Real-speed clip and one-hour time-lapse | Approved |
-| 2 | Plants, vine and antennas in the wind | 0 | **Short test of one plant first**, then the rest | **Test in review** |
+| 2 | Plants, vine and antennas in the wind | 0 | **Short test of one plant first**, then the rest | Approved |
 | 3 | Train with weight and light | 0 | Passes in both directions | Waiting |
 | 4 | The cat | 0 | **Test of the cut-out cat first**, then its movements | Waiting |
 | 5 | Rain and roofs that get wet and dry | 1 | A storm arriving, raining and drying | Waiting |

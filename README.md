@@ -89,6 +89,8 @@ The original drawing is 1672 × 941. We preserve its entire composition by sampl
 
 The five rooftop plumes use [a single moving density field per vent](engine/vapor.js). Each field follows the wind, rolls into smaller eddies and thins with height. A shared [breeze](engine/wind.js) wanders in strength and heading, so plumes lean right most of the time, stand up in lulls and sometimes blow back to the left. Gusts cross the city from near roofs to far ones. Distant plumes climb more slowly and shrug off small eddies. Weather differs each time the screensaver loads. The [background plate](scenes/last-train/clear.png) is sampled only behind the original steam trails. The scene starts with the plumes already flowing.
 
+The vine, the window box, four potted plants and the two nearest antennas [move in the same breeze](engine/sway.js). They are [cut from the painting](scenes/last-train/plants.js) at build time, with the wall, haze or sky behind them repaired. Plants open in their painted pose, follow gusts as they cross the roofs and keep the light of the room beside them. Opened straight from disk they stay still, because a browser will not let the page read its own pictures there.
+
 ### Live sky
 
 [A minute at real speed](review/live-real-speed.mp4) · [One hour in a minute](review/live-one-hour.mp4) · [Twenty skies](review/sky/sheet.png)

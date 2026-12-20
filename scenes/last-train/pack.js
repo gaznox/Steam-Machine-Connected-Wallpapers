@@ -36,10 +36,18 @@ export const pack = {
     // Each part can be turned off alone. With sky off the painting returns.
     effects:{sky:true,shadows:true,weather:true,reflections:true}
   },
-  // Growing things that answer the wind. Root and height are in drawing
-  // units, distance in metres. A stiffer plant moves less.
+  // Things that answer the wind. Standing plants bend up from their root,
+  // hanging ones swing down from it, and masts only tremble. Root and height
+  // are in drawing units, distance in metres. A stiffer one moves less.
   plants: [
-    {shape:'planter',box:[1362,540,1448,598],root:[1412,591],height:43,distance:11,stiff:1,pace:1,phase:.4}
+    {shape:'planter',box:[1362,540,1448,598],root:[1412,591],height:43,distance:11,stiff:1,pace:1,phase:.4},
+    {shape:'ivy',box:[1446,520,1578,598],root:[1512,580],height:52,distance:10,stiff:1.15,pace:.9,phase:2.1},
+    {shape:'rooftop',box:[1197,806,1298,868],root:[1246,859],height:44,distance:8,stiff:1.5,pace:1.1,phase:4},
+    {shape:'terrace',box:[561,740,656,798],root:[609,790],height:41,distance:18,stiff:1.1,pace:.95,phase:1.2},
+    {shape:'vine',box:[1235,646,1364,832],root:[1262,650],height:170,distance:9,stiff:3.4,pace:.7,phase:3,hangs:true},
+    {shape:'sill',box:[118,482,180,542],root:[148,486],height:50,distance:12,stiff:1.1,pace:.9,phase:5.2,hangs:true},
+    {shape:'aerial',box:[408,82,550,168],root:[478,168],height:78,distance:14,stiff:6,pace:2.6,phase:.9,sky:true},
+    {shape:'mast',box:[0,16,84,86],root:[32,86],height:62,distance:15,stiff:5,pace:2.9,phase:2.6,sky:true}
   ],
   motions: [
     // The lip is the last visible row of each plume. Wind, height and

@@ -7,3 +7,7 @@ dist/
 *.bundle
 .env
 .env.*
+
+# Long review films stay local
+review/live-one-day.mp4
+review/ten-minutes.mp4

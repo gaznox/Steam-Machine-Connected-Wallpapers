@@ -239,6 +239,7 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface,wind=cr
       }
       if(sun && light?.sun)sun(s,light)
       if(moon)drawMoon(s,moon)
+      sway?.clear(s)
       previous=Array.from(levels)
       if(open)c.clearRect(0,0,canvas.width,canvas.height)
       c.drawImage(buffer,0,0)
@@ -250,7 +251,7 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface,wind=cr
     dirty=[]
     if(sway){
       for(const area of sway.bounds)saveRect(...area)
-      sway.draw(c,time,light)
+      sway.draw(c,time,light,levels)
     }
     for(const plume of plumes){
       saveRect(...plume.bounds)

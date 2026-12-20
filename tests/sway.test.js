@@ -11,10 +11,10 @@ test('plants open exactly as they were painted',()=>{
 test('a plant moves a few units at most, and never snaps',()=>{
   pack.plants.forEach((p,n)=>{
     let last=bend(airs[n],p,0)
-    for(let t=1/30;t<1800;t+=1/30){
+    for(let t=1/15;t<3600;t+=1/15){
       const now=bend(airs[n],p,t),turn=now.reduce((a,v)=>a+Math.abs(v),0)
-      assert(turn*p.height<9,'too far at '+t)
-      assert(now.reduce((a,v,i)=>a+Math.abs(v-last[i]),0)*p.height<.9,'snapped at '+t)
+      assert(turn*p.height<(p.sky?3:6),'too far at '+t)
+      assert(now.reduce((a,v,i)=>a+Math.abs(v-last[i]),0)*p.height<1.4,'snapped at '+t)
       last=now
     }
   })

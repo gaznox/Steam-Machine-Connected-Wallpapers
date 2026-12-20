@@ -64,6 +64,25 @@ export async function openStage({cycle=false,width=W,effects={},scissor}={}){
     // by more than a hair, skipping any the filter rejects.
     const pads=[0,1].map(()=>make(W,H).getContext('2d',{willReadFrequently:true}))
     const read=(i,source)=>{pads[i].clearRect(0,0,W,H);pads[i].drawImage(source,0,0);return pads[i].getImageData(0,0,W,H).data}
+    // Cut-outs at rest against the same city without any, plant by plant.
+    window.still=(level,hour)=>{
+      const levels=pack.anchors.map(()=>level),utc=Date.UTC(2026,11,20),shots=[]
+      for(const plants of [undefined,pack.plants]){
+        const c=make(W,H),r=app.createRenderer(c,make(W,H),{...pack,plants},art,make)
+        r(0,levels,[],pack.cycle?hour:undefined,pack.cycle?utc:undefined)
+        shots.push(read(shots.length,c))
+      }
+      return Object.fromEntries(pack.plants.map(({shape,sheet:[,,w,h,x,y]})=>{
+        let worst=0,off=0
+        for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){
+          let d=0
+          for(let k=0;k<3;k++)d=Math.max(d,Math.abs(shots[0][4*(j*W+i)+k]-shots[1][4*(j*W+i)+k]))
+          if(d>6)off++
+          worst=Math.max(worst,d)
+        }
+        return [shape,+(100*off/w/h).toFixed(2)]
+      }))
+    }
     window.against={
       painted(q,still){
         const c=make(W,H),old=app.createRenderer(c,make(W,H),pack,art,make)
@@ -73,11 +92,14 @@ export async function openStage({cycle=false,width=W,effects={},scissor}={}){
         paint({...q,sky:still})
         const a=read(0,c),b=read(1,canvas)
         const cutout=read_(live.art.cut),map=read_(live.art.surface),w=W/2
+        const masts=pack.plants.filter(p=>p.sky).map(p=>p.sheet)
         let worst=0,off=0,count=0
         for(let y=0;y<H;y++)for(let x=0;x<W;x++){
           const i=4*(y*W+x)
           if(y<live.art.cut.height && cutout[i+3]<255)continue
           if(map[4*((y>>1)*w+(x>>1))+1])continue
+          // Sky shows wherever a mast has leaned away.
+          if(masts.some(([,,w,h,l,t])=>x>=l && x<l+w && y>=t && y<t+h))continue
           let d=0
           for(let k=0;k<3;k++)d=Math.max(d,Math.abs(a[i+k]-b[i+k]))
           count++;worst=Math.max(worst,d);if(d>2)off++
