@@ -2,6 +2,7 @@ import {createCanvas,loadImage} from '@napi-rs/canvas'
 import {writeFile} from 'node:fs/promises'
 import {skyAt} from './surface.js'
 import {bakePlants,fill} from './plants.js'
+import {warmth} from '../../engine/rooms.js'
 import {bakeRoofs} from './roofs.js'
 import {bakeSurface,cutSky,skyMask} from './cutout.js'
 
@@ -31,7 +32,6 @@ export async function bake(pack,out,W,H){
   })
   const pixels=ctx.getImageData(0,0,W,H).data
   const opening=skyMask(pixels,W,H,W/w,H/h,skyAt)
-  await cutSky(pixels,W,opening,out+'/cut.png')
   const clamp=x=>Math.min(1,Math.max(0,x))
   for(let j=0;j<H;j++) {
     const y=(j+.5)*h/H
@@ -98,6 +98,20 @@ export async function bake(pack,out,W,H){
   const trim=createCanvas(atlas.width,v+row)
   trim.getContext('2d').drawImage(atlas,0,0)
   await writeFile(out+'/shadows.png',await trim.encode('png'))
+
+  // Give each room its own bulb. The shadow masks know what its light touches.
+  const reach=atlas.getContext('2d').getImageData(0,0,trim.width,trim.height).data
+  const warm=ctx.getImageData(0,0,W,H)
+  pack.tiles.forEach(([u,v,a,b,x,y],id)=>{
+    const tint=warmth(id)
+    for(let j=0;j<b;j++)for(let i=0;i<a;i++){
+      const k=reach[4*((v+j)*trim.width+u+i)+3]/255,q=4*((y+j)*W+x+i)
+      if(k)for(let n=0;n<3;n++)warm.data[q+n]*=1+(tint[n]-1)*k
+    }
+  })
+  ctx.putImageData(warm,0,0)
+  await cutSky(warm.data,W,opening,out+'/cut.png')
+  await writeFile(out+'/city.png',await canvas.encode('png'))
 
   // Only the disoccluded strip behind the vehicle comes from the second study.
   const passage=pack.events.find(e=>e.kind==='passage')

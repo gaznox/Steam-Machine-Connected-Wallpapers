@@ -34,7 +34,7 @@ export const pack = {
   sky: {
     textures:['cut','surface','roofs'],palette:{night},moon:[1356,140,1,17],
     // Each part can be turned off alone. With sky off the painting returns.
-    effects:{sky:true,shadows:true,weather:true,reflections:true,rain:true,drying:true},
+    effects:{sky:true,shadows:true,weather:true,reflections:true,rain:true,drying:true,mist:true},
     // Ledges that drip, as [left, right, height, fall].
     drips:[[1187,1229,692,90],[1296,1412,727,70],[1127,1139,862,38],[996,1006,831,60],[214,288,345,60],[118,192,494,40],[564,650,806,26]]
   },
@@ -51,6 +51,14 @@ export const pack = {
     {shape:'aerial',box:[408,82,550,168],root:[478,168],height:78,distance:14,stiff:6,pace:2.6,phase:.9,sky:true},
     {shape:'cat',box:[1282,552,1366,626],root:[1320,621],height:57,distance:10,cat:true},
     {shape:'mast',box:[0,16,84,86],root:[32,86],height:62,distance:15,stiff:5,pace:2.9,phase:2.6,sky:true}
+  ],
+  // Rooms where a screen is sometimes on, and the glass it shows through.
+  screens:[
+    [5,[[530,660.5,547,683],[550,660.5,566.5,683],[530,687,547,708],[550,687,566.5,708]]],
+    [9,[[723,660.5,737,683],[740,660.5,754,683],[723,687,737,708],[740,687,754,708]]],
+    [8,[[124,707,148,748],[153,707,180.5,748],[124,753,148,793],[153,753,180.5,776]]],
+    [10,[[652,890.5,674.5,924],[679,890.5,701,924],[652,928.5,674.5,941],[679,928.5,701,941]]],
+    [14,[[753.5,890.5,777,924],[782,890.5,804,924],[782,929,804,941]]]
   ],
   motions: [
     // The lip is the last visible row of each plume. Wind, height and

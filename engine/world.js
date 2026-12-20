@@ -40,6 +40,13 @@ export function wetAt(t){
   return soaked(n)*(1-f)+soaked(n+1)*f
 }
 
+// Mist lies between the buildings, thicker at dawn and while wet ground
+// gives its water back after rain.
+function mistAt(light,soak,rain){
+  const dawn=light?(light.from==='dawn')*(1-light.amount)+(light.to==='dawn')*light.amount:0
+  return .34+.46*dawn+.42*smooth((soak-.25)/.5)*(1-rain)
+}
+
 export function createWorld(pack){
   const heavens=pack.sky && (pack.cycle?createHeavens(pack.cycle,pack.sky.palette):nightly(pack.sky))
   const wind=createWind(pack.wind),{effects={}}=pack.sky||{}
@@ -60,7 +67,8 @@ export function createWorld(pack){
         slant:depths.map(air=>.115*[.2,.7,1.2,1.7].reduce((s,ago)=>s+air(Math.max(0,time-ago)).across/4,0)),
         // Night air leaves dew, so roofs only dry right through by day.
         air:{rain,wet:Math.max(soak,.5*(1-day)),drip:Math.max(rain,smooth((soak-.5)/.45)),
-          murk:Math.min(1,.6*above.haze+.5*rain)}}
+          murk:Math.min(1,.6*above.haze+.5*rain),
+          mist:effects.mist?mistAt(sky.light,soak,rain):0}}
     },
     // Aircraft keep clear of storms.
     allows(event,utcMs){

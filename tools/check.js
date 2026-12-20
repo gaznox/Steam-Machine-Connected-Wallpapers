@@ -28,8 +28,15 @@ const restored=vents.map(()=>0),active=vents.map(()=>0)
 const clean=createCanvas(3840,2160).getContext('2d')
 clean.drawImage(art.city,0,0)
 const background=clean.getImageData(0,0,3840,2160).data
+// A room's own light is the one other thing that may differ, and only a little.
+const lit=new Uint8Array(3840*2160),masks=createCanvas(art.shadows.width,art.shadows.height).getContext('2d')
+masks.drawImage(art.shadows,0,0)
+const shade=masks.getImageData(0,0,art.shadows.width,art.shadows.height).data
+for(const [u,v,w,h,x,y] of pack.tiles)for(let j=0;j<h;j++)for(let i=0;i<w;i++)
+  if(shade[4*((v+j)*art.shadows.width+u+i)+3])lit[(y+j)*3840+x+i]=1
 for(let k=0;k<opening.length;k+=4){
-  const changed=opening.readUInt32LE(k)!==reference.readUInt32LE(k)
+  const changed=lit[k/4]?[0,1,2].some(n=>Math.abs(opening[k+n]-reference[k+n])>42):
+    opening.readUInt32LE(k)!==reference.readUInt32LE(k)
   const moving=opening[k]!==background[k]
   if(!changed && !moving)continue
   const x=k/4%3840*1672/3840,y=Math.floor(k/4/3840)*941/2160

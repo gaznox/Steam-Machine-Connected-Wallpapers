@@ -1,6 +1,7 @@
 import {civilClock} from './cycle.js'
 import {createRenderer} from './renderer.js'
 import {Timeline,fade,intensity} from './scene.js'
+import {shown} from './rooms.js'
 import {join} from './presence.js'
 import {createLive} from './live.js'
 import {createWorld} from './world.js'
@@ -56,7 +57,7 @@ async function start(){
   const hour=pack.cycle ? civilClock() : null
   const count=pack.anchors.length
   const levels=Array(count).fill(0)
-  const solo=Array(count).fill(0)
+  const solo=Array(count).fill(0),glow=Array(count).fill(0)
   const offline=pack.offline ? [...pack.offline] : Array(count).fill(1)
   let date,sampled,epoch
   let targets,frame,started,last,timeline,connection,seen
@@ -99,7 +100,9 @@ async function start(){
       if(live && !elapsed)epoch=Date.now()
       const time=elapsed/1000,local=hour?.(time,date),utc=epoch+elapsed
       const sky=live && world.at(local,utc,time)
-      render(time,levels,timeline.at(time,levels,live && (e=>world.allows(e,utc))),local,date?.getTime(),sky?.air)
+      // Scenes with homes let each light come on in its own way.
+      if(pack.screens)for(let i=0;i<count;i++)glow[i]=shown(i,levels[i])
+      render(time,pack.screens?glow:levels,timeline.at(time,levels,live && (e=>world.allows(e,utc))),local,date?.getTime(),sky?.air)
       live?.present(sky,render.patches)
       if(!elapsed)canvas.setAttribute?.("data-rendered","true")
       last=now

@@ -23,7 +23,7 @@ The scene looks good but its parts ignore each other. Steam bends in a wind the 
 | 3 | Train with weight and light | 0 | Passes in both directions | Built, in review |
 | 4 | The cat | 0 | **Test of the cut-out cat first**, then its movements | Built, in review |
 | 5 | Rain and roofs that get wet and dry | 1 | A storm arriving, raining and drying | Built, in review |
-| 6 | Rooms and drifting haze | 1 | Close-ups of four rooms, then the full scene | Waiting |
+| 6 | Rooms and drifting haze | 1 | Close-ups of four rooms, then the full scene | Built, in review |
 | 7 | Headlights, birds, aircraft behind clouds | 1 | One clip per event | Waiting |
 | 8 | Tuning, speed, packaging | all approved | Ten unbroken minutes at real speed | Waiting |
 

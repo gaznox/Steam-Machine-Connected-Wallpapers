@@ -196,6 +196,7 @@ uniform sampler2D city_,surface,shadow,mirror,roofs;
 uniform vec3 wanted;      // shadows, weather, reflections
 uniform vec2 beams;       // direct light from the sun and the moon
 uniform vec4 damp;        // rain, wet ground, seconds, drying wanted
+uniform vec4 mist;        // how far banks have drifted, their churn, and how thick
 uniform vec3 slant;       // lean of the rain far off, midway and close by
 uniform vec4 hours;       // how much of night, dawn, day and dusk
 // Two even random numbers for a pair of whole ones.
@@ -455,6 +456,16 @@ void main(){
   vec3 air_=mix(row(air,455.),row(shade,430.),.45);
   vec3 fog=mix(air_,vec3(dot(air_,vec3(.3,.5,.2)))*vec3(.94,.99,1.08),.35*gloom)*(1.-.16*gloom);
   color=mix(color,fog*c.a,murk*m.b*m.b*.62*(1.-.7*lamp));
+  if(mist.w>0.){
+    // Long low banks slide between the rows of buildings. Nearer ones pass
+    // faster, so depth shifts the whole pattern.
+    vec2 q=vec2(at.x/760.,at.y/330.);
+    float slow=1.-.45*m.b;
+    float bank=textureLod(field,vec3(q.x+m.b*.31-mist.x,q.y+m.b*.17,mist.z),1.).r*.62
+      +textureLod(field,vec3(q*2.1+vec2(.4-mist.y,m.b*.43),mist.z*2.),1.).g*.38;
+    float lie=smoothstep(.1,.5,m.b)*smoothstep(400.,690.,at.y)*(1.-.35*smoothstep(780.,900.,at.y));
+    color=mix(color,fog*(1.05+.34*(1.-day))*c.a,smoothstep(.4,.78,bank)*lie*mist.w*slow*.75*(1.-.6*lamp));
+  }
   if(damp.x>0.){
     // Drawn on the same coarse grid as everything else.
     vec2 p=(floor(at*1.4)+.5)/1.4;
@@ -702,6 +713,9 @@ export function createSky(canvas,[w,h],{effects={}}={}){
     // Fall starts over every ten minutes, well before its numbers grow coarse.
     g.uniform4f(join.at.damp,air.rain,air.wet,time%600,effects.drying?1:0)
     g.uniform3f(join.at.slant,...slant)
+    // Wrapped here in full precision, like the clouds.
+    const turn_=v=>v-Math.floor(v)
+    g.uniform4f(join.at.mist,turn_(m.low[0]*400/760),turn_(m.low[0]*520*2.1/760),turn_(m.age*1.9),air.mist||0)
     for(const [i,name] of ['city_','surface','shadow','mirror','roofs'].entries())g.uniform1i(join.at[name],3+i)
     g.uniform3f(join.at.wanted,...['shadows','weather','reflections'].map(k=>effects[k]?1:0))
     g.uniform2f(join.at.beams,beam,moon[2]*phase[0]*Math.max(0,1-2*day))

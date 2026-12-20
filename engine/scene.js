@@ -4,6 +4,7 @@ import {shower,aircraft,drips} from './weather.js'
 import {createVapor} from './vapor.js'
 import {createMarks,offsetAt,plan,rock,sparks,tailLamps,trainGleam,createTrainLight} from './train.js'
 import {eye,pose,shift} from './cat.js'
+import {screens} from './rooms.js'
 import {createSway} from './sway.js'
 import {createWind} from './wind.js'
 const range=([lo,hi],rng)=>lo+(hi-lo)*rng()
@@ -163,7 +164,7 @@ function perform(c,{event:e,p,pane}){
   }
 }
 
-const still={murk:0,rain:0,wet:1,drip:0}
+const still={murk:0,rain:0,wet:1,drip:0,mist:0}
 // Keep the stationary exposure in a separate buffer. At rest only the
 // small moving rectangles are restored each tick, even on a 4K screen.
 function surface(w,h){
@@ -308,6 +309,7 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface,wind=cr
       c.fillStyle='rgba(190,212,255,.5)'
       c.fillRect(x-.6,y-d,1.2,d)
     }
+    if(pack.screens)screens(c,pack.screens,levels,pack.wind.seed,time,light?.daylight||0,saveRect)
     for(const m of otherMotions){
       saveRect(m.x-22,m.y-(m.h||0)-20,m.x+(m.dx||m.span||0)+30,m.y+21)
       ambient(c,m,time,levels)

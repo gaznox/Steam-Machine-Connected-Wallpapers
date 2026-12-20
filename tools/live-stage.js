@@ -42,7 +42,7 @@ export async function openStage({cycle=false,width=W,effects={},scissor}={}){
       // A fixed sky leaves the painted, wet roofs unless told otherwise.
       if(sky){
         state.climate=app.steady(typeof sky==='string'?app.skies[sky]:sky,seed)
-        state.air={rain:0,wet:1,murk:0,drip:0}
+        state.air={rain:0,wet:1,murk:0,drip:0,mist:0}
       }
       Object.assign(state.air,air)
       draw(time,on,running,pack.cycle?hour:undefined,pack.cycle?utc:undefined,state.air)
