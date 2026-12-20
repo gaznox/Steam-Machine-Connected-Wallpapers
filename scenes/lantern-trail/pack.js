@@ -5,7 +5,7 @@ export const pack={
   // One breeze through the whole forest. See engine/wind.js.
   wind:{seed:1,speed:2.2,center:836,focal:800},
   // The live light. Textures here are only loaded when the host can use them.
-  sky:{textures:['map'],effects:{sky:true,lanterns:true,shafts:true,mist:true,weather:true}},
+  sky:{textures:['map','loose','behind'],effects:{sky:true,lanterns:true,shafts:true,mist:true,weather:true,wind:true}},
   size:[1672,941],textures:['bare','shine','night','lamps','canopy'],
   cycle:true,anchors:signals,
   offline:signals.map(s=>+(s.kind==="lantern" ? s.index<5 || s.index===6 || s.index===8 : s.index<26)),

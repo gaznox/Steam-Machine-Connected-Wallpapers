@@ -33,13 +33,16 @@ const colors=[
  [[104,35,40],[162,51,37],[221,99,53]]
 ]
 const {sin,cos,PI}=Math
-export function leaf(g,e,p,t,day){
+// How far away a leaf this size is falling.
+export const metres=size=>170/size
+// Drift is how far the wind has carried it, in drawing units.
+export function leaf(g,e,p,t,day,drift_=0){
   const {x,y,size,floor,seed}=e
   const age=p*e.duration
   const phase=seed+age*(2.35+.54*cos(seed))
   const drift=1.6*size*(sin(phase*.67)-sin(seed*.67))
   const breeze=size*(sin(.83*t+seed)+.45*sin(phase))*sin(PI*p)
-  const px=x+drift+breeze+p*size*(3+2*cos(seed))
+  const px=x+drift+breeze+drift_
   const py=y+(floor-y)*p+size*.65*sin(phase*1.4)*sin(PI*p)
   const roll=sin(phase+.45*sin(phase*.57))
   const alpha=Math.min(1,p*13,(1-p)*9)

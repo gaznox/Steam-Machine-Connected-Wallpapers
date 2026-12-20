@@ -4,6 +4,7 @@
 import {buildNoise,compile,plain} from '../../engine/sky.js'
 import {noise} from '../../engine/wind.js'
 import {lunarPhase} from '../../engine/moon.js'
+import {COLUMNS,ROWS,createBreeze} from './breeze.js'
 import {distance,shafts,transmission} from './beams.js'
 
 const COUNT=12
@@ -11,7 +12,7 @@ const shader=`#version 300 es
 precision highp float;
 precision highp int;
 precision highp sampler3D;
-uniform sampler2D bare,shine,lamps,map,crowns,moving;
+uniform sampler2D bare,shine,lamps,map,crowns,moving,loose,behind;
 uniform sampler3D field;
 uniform vec2 size;
 uniform vec4 lamp[${COUNT}];     // x, y, half width, half height
@@ -19,19 +20,45 @@ uniform vec3 feel[${COUNT}];     // brightness, distance, reach
 uniform vec4 shaft[2];           // slope, x, power
 uniform vec3 tint[2];
 uniform vec4 hour;               // day, noon, moonlight, dawn
-uniform vec4 air;                // gloom, mist, wetness, seconds
+uniform vec4 air;                // gloom, mist, wetness
 uniform vec4 drift;              // where the mist has got to
 uniform vec2 corner;             // of the mirrored part
-uniform vec4 wanted;             // lanterns, shafts, mist, weather
+uniform vec4 wanted;             // lanterns, shafts, mist, wind
+uniform vec3 gust[${COLUMNS*ROWS.length}];          // lean, shake and bob, by place and distance
+uniform vec4 flow;               // clocks that run from 0 to 1
 out vec4 o;
 float through(int row,float x){
   float i=clamp(x,0.,1671.),f=floor(i);
   return mix(texelFetch(crowns,ivec2(int(f),row),0).r,texelFetch(crowns,ivec2(int(f)+1,row),0).r,i-f);
 }
+// The wind at a place, between the ones it was worked out for.
+vec3 blows(float x,float metres){
+  float u=clamp(x/1672.,0.,.9999)*${COLUMNS-1}.,f=fract(u);
+  float v=metres<${ROWS[1]}.?clamp((metres-${ROWS[0]}.)/${ROWS[1]-ROWS[0]}.,0.,1.):1.+clamp((metres-${ROWS[1]}.)/${ROWS[2]-ROWS[1]}.,0.,.999),h=fract(v);
+  int i=int(u)+${COLUMNS}*int(v),j=min(i+${COLUMNS},${COLUMNS*(ROWS.length-1)}+int(u));
+  return mix(mix(gust[i],gust[i+1],f),mix(gust[j],gust[j+1],f),h);
+}
 void main(){
   vec2 at=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y)*1672./size.x,uv=vec2(at.x/1672.,at.y/(size.y*1672./size.x));
   vec3 paint=textureLod(bare,uv,0.).rgb;
   vec4 m=textureLod(map,uv,0.);
+  // Leaves move over what is behind them, and nothing else does.
+  vec4 tie=textureLod(loose,uv,0.);
+  if(tie.g>.004 && wanted.w>0.){
+    vec3 wind=blows(at.x,tie.b*31.9);
+    float give=tie.g*1.3;
+    vec2 twig=textureLod(field,vec3(at/310.,flow.x),0.).rg-textureLod(field,vec3(at/310.+.5,flow.x),0.).rg;
+    vec2 blade=textureLod(field,vec3(at/95.,flow.y),0.).gb-textureLod(field,vec3(at/95.+.5,flow.y),0.).gb;
+    vec2 d=give*(vec2(wind.x*6.2,abs(wind.x)*.9+wind.z*2.3)+twig*vec2(6.,4.2)*wind.y+blade*vec2(2.3,2.)*wind.y);
+    vec2 from=uv-d/vec2(1672.,941.);
+    // Its blurred rim goes with it.
+    vec2 rim=vec2(1.3/1672.,1.3/941.);
+    float was=max(max(tie.r,textureLod(loose,uv+rim,0.).r),max(textureLod(loose,uv-rim,0.).r,max(textureLod(loose,uv+rim*vec2(1.,-1.),0.).r,textureLod(loose,uv+rim*vec2(-1.,1.),0.).r)));
+    float went=was*smoothstep(0.,.8,length(d)),came=textureLod(loose,from,0.).r;
+    paint=mix(paint,textureLod(behind,uv,0.).rgb,went);
+    paint=mix(paint,textureLod(bare,from,0.).rgb,came);
+    m=mix(m,textureLod(map,from,0.),came);
+  }
   float far=m.r,day=hour.x,night=1.-day;
 
   // Daylight. The painting is the last hour of sun. Noon has less rose in it.
@@ -94,7 +121,7 @@ void main(){
   }
   // The mirrored light on the boards belongs to two of them.
   if(at.x>corner.x && at.y>corner.y){
-    float tremble=1.+.22*(textureLod(field,vec3(at.x/210.,at.y/26.-air.w*.035,air.w*.021),0.).g-.45)*air.z;
+    float tremble=1.+.22*(textureLod(field,vec3(at.x/210.,at.y/26.-flow.z,flow.w),0.).g-.45)*air.z;
     // Read pixel for pixel, as it was cut.
     ivec2 tile=ivec2(textureSize(shine,0).x/2,textureSize(shine,0).y),p=ivec2(gl_FragCoord.x,size.y-gl_FragCoord.y)-ivec2(floor(corner*vec2(size.x/1672.,size.y/941.)+.5));
     vec3 mirrored=vec3(0.);
@@ -119,7 +146,7 @@ export async function createLive(canvas,pack,load,makeCanvas){
   if(/swiftshader|llvmpipe|softpipe|software|basic render/i.test(info))throw Error('No graphics chip: '+info)
   const art=await load([...pack.sky.textures,'bare','shine','lamps'])
   const field=buildNoise(g),pass=compile(g,shader),{at}=pass
-  const names=['bare','shine','lamps','map','crowns','moving']
+  const names=['bare','shine','lamps','map','loose','behind','crowns','moving']
   const units=Object.fromEntries(names.map((name,i)=>{
     g.activeTexture(g.TEXTURE0+i)
     const texture=plain(g,g.createTexture())
@@ -131,24 +158,26 @@ export async function createLive(canvas,pack,load,makeCanvas){
   g.activeTexture(g.TEXTURE0+units.crowns.i)
   for(const k of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,k,g.NEAREST)
   const sums=new Float32Array(2*1673),city=makeCanvas(canvas.width,canvas.height)
-  let breeze
+  let breeze,sway
+  const turn=v=>v-Math.floor(v)
   return {
     art,info,city,buffer:makeCanvas(1,1),
     sync(){g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4))},
     // Levels and the hour come with the moving layer, from render.js.
     present({climate,time,air},patches,{levels,hour,utc,cover,wind}){
       breeze??=[26,17,11].map((distance,i)=>wind({distance,x:700+120*i}))
+      sway??=createBreeze(wind)
       const day=smooth((hour-5)/2)*smooth((20-hour)/2),noon=smooth((hour-7.5)/2.5)*smooth((17.6-hour)/2.8)
       const dawn=smooth((hour-5)/1.2)*smooth((9-hour)/2),gloom=want.weather?Math.max(climate.storm,.8*cover):0
       const open=want.weather?(air.open??1)*(1-.9*cover):1
       // Crowns swing a few units with the wind, the lowest the most.
-      const sway=breeze.map((feel,i)=>{const b=feel(time);return (5+2.5*i)*b.across*b.strength+1.6*noise(610+i,time/1.9)*b.strength})
+      const swing=breeze.map((feel,i)=>{const b=feel(time);return (5+2.5*i)*b.across*b.strength+1.6*noise(610+i,time/1.9)*b.strength})
       const beams=shafts(hour,utc,day,0),power=[]
       beams.forEach((source,n)=>{
         power[n]=source.power*open
         if(power[n]<=.002)return
         let sum=0
-        for(let x=0;x<1672;x++)sums[n*1673+x+1]=sum+=transmission(source,x,sway)
+        for(let x=0;x<1672;x++)sums[n*1673+x+1]=sum+=transmission(source,x,swing)
       })
       g.viewport(0,0,canvas.width,canvas.height)
       g.useProgram(pass.program)
@@ -170,12 +199,14 @@ export async function createLive(canvas,pack,load,makeCanvas){
       }))
       g.uniform4fv(at.shaft,beams.flatMap((s,n)=>[s.slope,s.x,power[n],0]))
       g.uniform3fv(at.tint,beams.flatMap(s=>s.color.map(v=>v/255)))
-      const moon=lunarPhase(utc).lit*(1-day)*(.35+.65*open),turn=v=>v-Math.floor(v)
+      const moon=lunarPhase(utc).lit*(1-day)*(.35+.65*open)
       g.uniform4f(at.hour,day,noon,moon,dawn)
-      g.uniform4f(at.air,gloom,Math.min(1,air.mist+.25),Math.max(.35,air.wet),time%3600)
+      g.uniform4f(at.air,gloom,Math.min(1,air.mist+.25),Math.max(.35,air.wet),0)
       // The same air carries the mist, and turns it over as it goes.
       g.uniform4f(at.drift,turn(utc/1000*.0021),turn(utc/1000*.0037),turn(utc/1000/310),0)
-      g.uniform4f(at.wanted,+want.lanterns,+want.shafts,+want.mist,0)
+      g.uniform4f(at.wanted,+want.lanterns,+want.shafts,+want.mist,+want.wind)
+      g.uniform3fv(at.gust,sway(time))
+      g.uniform4f(at.flow,turn(time*.061),turn(time*.17),turn(time*.035),turn(time*.021))
       g.drawArrays(g.TRIANGLES,0,3)
     }
   }

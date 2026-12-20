@@ -1,4 +1,5 @@
-import {leaf} from './leaves.js'
+import {leaf,leafEvents,metres} from './leaves.js'
+import {carried} from './breeze.js'
 import {createBeams} from './beams.js'
 import {blink} from './presence.js'
 import {shower,showerStrength} from '../../engine/weather.js'
@@ -28,6 +29,7 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas,wind){
   const sx=canvas.width/1672,sy=canvas.height/941
   const drawBeams=!open && createBeams(canvas,art.canopy)
   let prior,last,old=[]
+  const airs=new Map(wind?leafEvents.map(e=>[e.seed,wind({x:e.x,distance:metres(e.size)})]):[])
   const bugs=pack.anchors.flatMap((a,slot)=>a.kind==='firefly'?[{i:a.index,slot}]:[])
   return function render(t,levels,events,hour,utc){
     const day=smooth((hour-5)/2)*smooth((20-hour)/2)
@@ -129,7 +131,11 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas,wind){
           g.fillRect(x-2,156,2,2)
         }
       }
-      if(e.kind==='leaf')leaf(g,e,p,t,day)
+      if(e.kind==='leaf'){
+        // It goes wherever the wind has been blowing since it let go.
+        const went=airs.has(e.seed)?carried(airs.get(e.seed),t-p*e.duration,t):p*e.duration*.8
+        leaf(g,e,p,t,day,went*e.size*.55)
+      }
       if(e.kind==='butterfly' && day){
         g.globalAlpha*=day
         g.translate(410+p*510,541+44*sin(p*10)+6*cos(t*4))

@@ -92,3 +92,36 @@ test('wind moves shafts without a jump and clouds cover the sun gradually',()=>{
   }
   assert(seen.some(v=>v<.05) && seen.some(v=>v>.95))
 })
+
+import {foliage} from '../scenes/lantern-trail/foliage.js'
+import {createBreeze,carried,COLUMNS,ROWS} from '../scenes/lantern-trail/breeze.js'
+import {createWind} from '../engine/wind.js'
+import {pack as trail} from '../scenes/lantern-trail/pack.js'
+test('only leaves are loose, and nothing built or rooted is',async()=>{
+  const {loose}=foliage(await loadImage('concepts/lantern-trail-refined.png'))
+  const d=loose.getContext('2d').getImageData(0,0,1672,941).data,at=(x,y)=>[d[4*(y*1672+x)],d[4*(y*1672+x)+1]]
+  // Maple tip, fern tip, moss end.
+  for(const [x,y] of [[725,137],[300,845],[325,290]]){
+    let near=0
+    for(let j=-6;j<=6;j++)for(let i=-6;i<=6;i++)near=Math.max(near,at(x+i,y+j)[0])
+    assert(near>150 && at(x,y)[1]>60,[x,y,near,...at(x,y)].join())
+  }
+  for(const [x,y,w,h] of trail.lamps)assert(at(Math.round(x),Math.round(y))[0]*at(Math.round(x),Math.round(y))[1]<400,'Lantern at '+x)
+  // The owl, its perch, trunks, the bridge and the boards.
+  for(const [x,y] of [[290,190],[360,225],[120,300],[835,260],[1290,260],[560,490],[1000,850],[1300,700]])
+    assert(at(x,y)[0]*at(x,y)[1]<400,[x,y,...at(x,y)].join())
+})
+test('branches follow the wind smoothly and a drifting leaf never jumps',()=>{
+  const wind=createWind({...trail.wind,seed:9}),breeze=createBreeze(wind)
+  assert(breeze(0).every(v=>v===0),'Opens as painted')
+  let before=breeze(0).slice(),most=0
+  for(let t=1/30;t<90;t+=1/30){
+    const now=breeze(t)
+    now.forEach((v,i)=>{assert(Math.abs(v-before[i])<.09,i+' at '+t);most=Math.max(most,Math.abs(v))})
+    before=now.slice()
+  }
+  assert(most>.5 && most<=2)
+  assert.equal(before.length,3*COLUMNS*ROWS.length)
+  const air=wind({x:500,distance:10})
+  for(let t=0;t<12;t+=1/30)assert(Math.abs(carried(air,40,40+t+1/30)-carried(air,40,40+t))<.12)
+})

@@ -2,6 +2,7 @@ import {createCanvas,loadImage} from '@napi-rs/canvas'
 import {mkdir,writeFile} from 'node:fs/promises'
 import {pack} from '../scenes/lantern-trail/pack.js'
 import {bakeLight,bakeMap} from '../scenes/lantern-trail/bake.js'
+import {foliage} from '../scenes/lantern-trail/foliage.js'
 import {packageScene,validateURL} from './package.js'
 const out='dist/'+pack.name
 await mkdir(out,{recursive:true})
@@ -39,6 +40,7 @@ for(let y=0;y<724;y+=2)for(let x=0;x<1672;x+=2){
 fc.putImageData(depth,0,0)
 await writeFile(out+'/canopy.png',await field.encode('png'))
 await bakeMap(source,field,out)
+for(const [name,image] of Object.entries(foliage(source)))await writeFile(out+'/'+name+'.png',await image.encode('png'))
 // Reduce the fixed diagonal bands across the two central trunks. Sample
 // unlit bark above and below in the same column to retain vertical grain.
 const bark=p.slice()

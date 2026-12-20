@@ -55,7 +55,7 @@ try{
     }
     for(const [id,at,count] of moves)if(now>=at)people[id]=count
     fade(levels,people,1/30)
-    const bytes=await stage.shoot({utc,label,events,levels:stage.pack.screens?levels.map((l,id)=>shown(id,l)):levels,crop:process.env.CROP?.split(',').map(Number),time:+(process.env.FROM||0)+(real?i/frames*seconds:20+i/30)},'image/jpeg')
+    const bytes=await stage.shoot({utc,label,events,levels:stage.pack.screens?levels.map((l,id)=>shown(id,l)):levels,crop:process.env.CROP?process.env.CROP.split(',').map(Number):undefined,time:+(process.env.FROM||0)+(real?i/frames*seconds:20+i/30)},'image/jpeg')
     if(!process.stdout.write(bytes))await once(process.stdout,'drain')
   }
   if(log.length)console.error(log.join('\n'))
