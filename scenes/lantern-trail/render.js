@@ -1,4 +1,5 @@
-import {leaf,leafEvents,metres} from './leaves.js'
+import {raft,trip} from './stream.js'
+import {leaf,leafAfloat,leafEvents,metres} from './leaves.js'
 import {carried} from './breeze.js'
 import {createBeams} from './beams.js'
 import {blink} from './presence.js'
@@ -77,7 +78,7 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas,wind){
     if(!open)g.drawImage(buffer,0,0)
     g.save()
     g.scale(sx,sy)
-    for(const [x,y,w,h] of falls){
+    if(!open)for(const [x,y,w,h] of falls){
       for(let j=0;j<28;j++){
         const f=fract(t*(1.32+.42*fract(j*.318))+j*.618)
         const px=x+Math.floor((fract(j*.386)-.5)*w)
@@ -135,6 +136,11 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas,wind){
         // It goes wherever the wind has been blowing since it let go.
         const went=airs.has(e.seed)?carried(airs.get(e.seed),t-p*e.duration,t):p*e.duration*.8
         leaf(g,e,p,t,day,went*e.size*.55)
+      }
+      if(e.kind==='raft'){
+        const [x,y]=raft(p*trip),size=4+5*smooth((y-575)/250)
+        g.globalAlpha=Math.min(1,p*14,(1-p)*9)
+        leafAfloat(g,x,y,size,.5*t+2*sin(.7*t),day)
       }
       if(e.kind==='butterfly' && day){
         g.globalAlpha*=day

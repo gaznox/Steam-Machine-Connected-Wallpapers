@@ -17,7 +17,7 @@ The same method as [Last Train](REALISM.md), following the [guide](REALISM-GUIDE
 | --- | --- | --- | --- |
 | 1 Light and air | Lanterns light real boards, bark and leaves. Sun and moon shafts shimmer as the crowns move, and fade as clouds pass. Mist drifts between the trunks | A minute from day to night | Built, in review |
 | 2 Wind | Maple branches, ferns, moss and bushes move in one breeze, near ones most. Falling leaves ride the same gusts | **One branch first**, then all | Built, in review |
-| 3 Water | The stream really flows, splashes at each fall and carries a leaf now and then. It mirrors lanterns and moonlight | Close-up and full scene | Waiting |
+| 3 Water | The stream really flows, splashes at each fall and carries a leaf now and then. It mirrors lanterns and moonlight | Close-up and full scene | Built, in review |
 | 4 The owl | Breathes, turns its head, ruffles, opens its eyes at night, watches a falling leaf | Close-up by day and night | Waiting |
 | 5 Rain | Comes from real storms, drips from leaves and lantern roofs, rings on the boards. The walk dries over an hour | A storm arriving and drying | Waiting |
 | 6 Small lives | Fireflies wander and light the ferns they pass. Moths at lit lanterns. Rarely a deer far down the path | One clip each | Waiting |

@@ -33,6 +33,26 @@ const colors=[
  [[104,35,40],[162,51,37],[221,99,53]]
 ]
 const {sin,cos,PI}=Math
+// The same leaf lying on water, seen from low down.
+export function leafAfloat(g,x,y,size,turn,day){
+  g.save()
+  g.translate(x,y)
+  g.scale(size/15,.5*size/15)
+  g.rotate(turn)
+  shape(g,colors[0],1,day)
+  g.restore()
+}
+function shape(g,palette,bright,day){
+  for(let i=1;i<=3;i++){
+    const tint=palette[i-1].map((v,j)=>Math.round(v*bright*day+[28,43,73][j]*(1-day)*(.52+i*.29)))
+    g.fillStyle='rgb('+tint.join(',')+')'
+    g.beginPath()
+    for(let row=0;row<15;row++)for(let col=0;col<15;col++){
+      if(+blade[row][col]===i)g.rect(col-7,row-7,1,1)
+    }
+    g.fill()
+  }
+}
 // How far away a leaf this size is falling.
 export const metres=size=>170/size
 // Drift is how far the wind has carried it, in drawing units.
@@ -53,14 +73,6 @@ export function leaf(g,e,p,t,day,drift_=0){
   const scale=size/15
   g.scale(scale*(.28+.72*Math.abs(cos(phase*.85))),scale)
   const palette=colors[Math.round(seed/2.39996)%3]
-  for(let i=1;i<=3;i++){
-    const tint=palette[i-1].map((v,j)=>Math.round(v*(.78+.18*roll)*day+[28,43,73][j]*(1-day)*(.52+i*.29)))
-    g.fillStyle='rgb('+tint.join(',')+')'
-    g.beginPath()
-    for(let row=0;row<15;row++)for(let col=0;col<15;col++){
-      if(+blade[row][col]===i)g.rect(col-7,row-7,1,1)
-    }
-    g.fill()
-  }
+  shape(g,palette,.78+.18*roll,day)
   g.restore()
 }

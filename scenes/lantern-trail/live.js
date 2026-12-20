@@ -5,6 +5,7 @@ import {buildNoise,compile,plain} from '../../engine/sky.js'
 import {noise} from '../../engine/wind.js'
 import {lunarPhase} from '../../engine/moon.js'
 import {COLUMNS,ROWS,createBreeze} from './breeze.js'
+import {feet,reach} from './stream.js'
 import {distance,shafts,transmission} from './beams.js'
 
 const COUNT=12
@@ -12,7 +13,7 @@ const shader=`#version 300 es
 precision highp float;
 precision highp int;
 precision highp sampler3D;
-uniform sampler2D bare,shine,lamps,map,crowns,moving,loose,behind;
+uniform sampler2D bare,shine,lamps,map,crowns,moving,loose,behind,water;
 uniform sampler3D field;
 uniform vec2 size;
 uniform vec4 lamp[${COUNT}];     // x, y, half width, half height
@@ -25,6 +26,7 @@ uniform vec4 drift;              // where the mist has got to
 uniform vec2 corner;             // of the mirrored part
 uniform vec4 wanted;             // lanterns, shafts, mist, wind
 uniform vec3 gust[${COLUMNS*ROWS.length}];          // lean, shake and bob, by place and distance
+uniform vec4 run;                // stream clocks, and whether it runs
 uniform vec4 flow;               // clocks that run from 0 to 1
 out vec4 o;
 float through(int row,float x){
@@ -37,6 +39,13 @@ vec3 blows(float x,float metres){
   float v=metres<${ROWS[1]}.?clamp((metres-${ROWS[0]}.)/${ROWS[1]-ROWS[0]}.,0.,1.):1.+clamp((metres-${ROWS[1]}.)/${ROWS[2]-ROWS[1]}.,0.,.999),h=fract(v);
   int i=int(u)+${COLUMNS}*int(v),j=min(i+${COLUMNS},${COLUMNS*(ROWS.length-1)}+int(u));
   return mix(mix(gust[i],gust[i+1],f),mix(gust[j],gust[j+1],f),h);
+}
+// Water carried along for a while, then started over. Two of these half a
+// turn apart hide each other's start.
+vec3 slid(vec2 at,vec2 way,float phase,vec3 paint){
+  vec2 p=at-way*(phase-.5);
+  float wet=textureLod(water,(p-vec2(${reach[0]}.,${reach[1]}.))/vec2(${reach[2]-reach[0]}.,${reach[3]-reach[1]}.),0.).b;
+  return mix(paint,textureLod(bare,p/vec2(1672.,941.),0.).rgb,wet);
 }
 void main(){
   vec2 at=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y)*1672./size.x,uv=vec2(at.x/1672.,at.y/(size.y*1672./size.x));
@@ -61,6 +70,37 @@ void main(){
   }
   float far=m.r,day=hour.x,night=1.-day;
 
+  float wet=0.,foam=0.,glint=0.;
+  if(run.w>0. && at.x>${reach[0]}. && at.x<${reach[2]}. && at.y>${reach[1]}. && at.y<${reach[3]}.){
+    vec4 s=textureLod(water,(at-vec2(${reach[0]}.,${reach[1]}.))/vec2(${reach[2]-reach[0]}.,${reach[3]-reach[1]}.),0.);
+    vec2 way=(s.rg*255.-128.)*.5;
+    wet=s.b*(1.-smoothstep(.3,1.,textureLod(loose,uv,0.).r));
+    float steep=smoothstep(18.,26.,way.y);
+    float lip=smoothstep(13.,30.,way.y);
+    wet*=1.-3.6*lip*(1.-lip);
+    if(wet>.01){
+      // Pools turn over every two seconds, falls three times as quickly.
+      float a=mix(run.x,run.y,step(.5,steep)),b=fract(a+.5),span=mix(2.,.625,step(.5,steep));
+      // Threads of a fall keep their own time, side by side.
+      float own=steep>.5?.9*textureLod(field,vec3(at.x/70.,.3,.6),0.).g:.5*textureLod(field,vec3(at/260.,.3),0.).r;
+      a=fract(a+own);b=fract(b+own);
+      vec3 moved=mix(slid(at,way*span,a,paint),slid(at,way*span,b,paint),abs(2.*a-1.));
+      paint=mix(paint,moved,wet);
+      // Ripples ride on it, long across the pools and long down the falls.
+      vec2 q=steep>.5?vec2(at.x/46.,at.y/420.-run.z*2.):vec2(at.x/120.-way.x*.02*sin(6.2832*run.x),at.y/22.-run.z);
+      float n=textureLod(field,vec3(q,run.z*2.),0.).g*.6+textureLod(field,vec3(q*2.7+.4,run.z*3.),0.).b*.4;
+      paint*=1.+wet*mix(.55,.8,steep)*(n-.46);
+      glint=wet*smoothstep(.56,.76,n)*(1.-.4*steep);
+    }
+    for(int i=0;i<${feet.length};i++){
+      vec3 f=vec3[](${feet.map(f=>`vec3(${f.map(v=>v.toFixed(1)).join(',')})`).join(',')})[i];
+      vec2 e=(at-f.xy)/vec2(f.z,4.+f.z*.12);
+      float n=textureLod(field,vec3(at/vec2(26.,15.)-vec2(0.,run.z*5.),run.z*7.+float(i)*.2),0.).g;
+      foam+=exp(-2.*dot(e,e))*smoothstep(.42,.72,n);
+    }
+    foam=min(1.,foam);
+  }
+
   // Daylight. The painting is the last hour of sun. Noon has less rose in it.
   float tone=dot(paint,vec3(.3,.5,.2));
   vec3 light=paint*mix(vec3(1.),vec3(.88,1.05,1.0),hour.y*.8);
@@ -71,6 +111,10 @@ void main(){
   dark*=1.-.22*air.x;
   dark+=vec3(.50,.65,.96)*.20*hour.z*far*exp(-2.2*dot((at-vec2(580.,326.))/vec2(440.,420.),(at-vec2(580.,326.))/vec2(440.,420.)));
   vec3 c=mix(dark,light,day);
+
+  // Broken water and ripples catch whatever light there is.
+  vec3 sheen=mix(vec3(.12,.18,.34)*(.5+1.3*hour.z),mix(vec3(.96,.84,.92),vec3(.88,.95,.97),hour.y),day)*(1.-.3*air.x);
+  c+=(1.-c)*sheen*(.62*foam+.30*glint);
 
   // Mist lies between the trunks in long banks, and drifts.
   vec3 haze=mix(mix(vec3(.17,.25,.50)*(.62+.5*hour.z),mix(vec3(.93,.66,.64),vec3(.72,.84,.80),hour.y),day),vec3(.62,.68,.76)*mix(.30,1.,day),air.x*.6);
@@ -97,7 +141,7 @@ void main(){
   // Lanterns. Their light falls off with distance across the picture and
   // into it, and is colored by whatever it lands on.
   vec3 own=paint*vec3(1.05,1.,.86)+.02;
-  float most=.14+.86*night;
+  float most=.14+.86*night,warm=0.;
   for(int i=0;i<${COUNT};i++){
     float on=feel[i].x;
     if(on<=0.)continue;
@@ -110,6 +154,7 @@ void main(){
     float below=mix(.28,1.,smoothstep(-.75,.05,e.y));
     float r2=e.x*e.x+e.y*e.y*.85+deep*deep;
     float fall=exp(-2.3*sqrt(r2+.02))*below*smoothstep(3.,2.,max(abs(e.x),abs(e.y)));
+    warm+=fall*on;
     c+=own*vec3(1.,.58,.22)*3.1*(1.-.5*far)*fall*on*most*wanted.x;
     // A little hangs in the air around it, more in mist.
     c+=(1.-c)*vec3(1.,.52,.12)*(.07+.11*air.y*far)*exp(-5.*(e.x*e.x+e.y*e.y))*on*most*wanted.x;
@@ -119,6 +164,7 @@ void main(){
       c=mix(c,glass.rgb*(1.+.10*(on-1.)),glass.a*min(1.,on));
     }
   }
+  c+=vec3(1.,.55,.22)*warm*most*wanted.x*(1.4*glint+.7*foam);
   // The mirrored light on the boards belongs to two of them.
   if(at.x>corner.x && at.y>corner.y){
     float tremble=1.+.22*(textureLod(field,vec3(at.x/210.,at.y/26.-flow.z,flow.w),0.).g-.45)*air.z;
@@ -146,7 +192,7 @@ export async function createLive(canvas,pack,load,makeCanvas){
   if(/swiftshader|llvmpipe|softpipe|software|basic render/i.test(info))throw Error('No graphics chip: '+info)
   const art=await load([...pack.sky.textures,'bare','shine','lamps'])
   const field=buildNoise(g),pass=compile(g,shader),{at}=pass
-  const names=['bare','shine','lamps','map','loose','behind','crowns','moving']
+  const names=['bare','shine','lamps','map','loose','behind','water','crowns','moving']
   const units=Object.fromEntries(names.map((name,i)=>{
     g.activeTexture(g.TEXTURE0+i)
     const texture=plain(g,g.createTexture())
@@ -206,6 +252,7 @@ export async function createLive(canvas,pack,load,makeCanvas){
       g.uniform4f(at.drift,turn(utc/1000*.0021),turn(utc/1000*.0037),turn(utc/1000/310),0)
       g.uniform4f(at.wanted,+want.lanterns,+want.shafts,+want.mist,+want.wind)
       g.uniform3fv(at.gust,sway(time))
+      g.uniform4f(at.run,turn(time/2),turn(time/.625),turn(time*.11),+want.stream)
       g.uniform4f(at.flow,turn(time*.061),turn(time*.17),turn(time*.035),turn(time*.021))
       g.drawArrays(g.TRIANGLES,0,3)
     }

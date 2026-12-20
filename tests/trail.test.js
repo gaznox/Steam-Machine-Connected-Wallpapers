@@ -125,3 +125,15 @@ test('branches follow the wind smoothly and a drifting leaf never jumps',()=>{
   const air=wind({x:500,distance:10})
   for(let t=0;t<12;t+=1/30)assert(Math.abs(carried(air,40,40+t+1/30)-carried(air,40,40+t))<.12)
 })
+
+import {raft,trip,feet,reach} from '../scenes/lantern-trail/stream.js'
+test('a leaf rides the stream without a jump and stays in it',()=>{
+  let [a,b]=raft(0)
+  for(let t=1/30;t<=trip;t+=1/30){
+    const [x,y]=raft(t)
+    assert(Math.hypot(x-a,y-b)<3 && x>reach[0] && x<reach[2] && y>reach[1] && y<reach[3],t+': '+[x-a,y-b])
+    assert(y>=b-.4,'Water does not run uphill')
+    ;[a,b]=[x,y]
+  }
+  assert(feet.every(([x,y])=>x>reach[0] && x<reach[2] && y<reach[3]))
+})
