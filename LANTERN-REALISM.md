@@ -21,7 +21,9 @@ The same method as [Last Train](REALISM.md), following the [guide](REALISM-GUIDE
 | 4 The owl | Breathes, turns its head, ruffles, opens its eyes at night, watches a falling leaf | Close-up by day and night | Built, in review |
 | 5 Rain | Comes from real storms, drips from leaves and lantern roofs, rings on the boards. The walk dries over an hour | A storm arriving and drying | Built, in review |
 | 6 Small lives | Fireflies wander and light the ferns they pass. Moths at lit lanterns. Rarely a deer far down the path | One clip each | Built, in review |
-| 7 Tune | Ten unbroken minutes, memory, packages, previews | Ten minutes | Waiting |
+| 7 Tune | Ten unbroken minutes, memory, packages, previews | Ten minutes | Built, in review |
+
+Films of each phase are in `review/`: [light](review/forest-light.mp4), [wind](review/forest-wind.mp4), [water](review/forest-water.mp4), [owl](review/forest-owl.mp4), [rain](review/forest-rain.mp4), [small lives](review/forest-lives.mp4) and [a whole day](review/forest-day.mp4). The ten-minute film is too large for the repository. Recreate it with `WATCH=7 RATE=1000 bash tools/trail-film.sh forest-ten-minutes "2026-12-24T18:56:00|600|18000||0"`.
 
 ## Rules special to this scene
 

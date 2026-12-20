@@ -6,10 +6,11 @@ import {noise} from '../../engine/wind.js'
 import {lunarPhase} from '../../engine/moon.js'
 import {COLUMNS,ROWS,createBreeze} from './breeze.js'
 import {feet,reach} from './stream.js'
-import {owl} from './owl.js'
+import {brightest} from './critters.js'
+import {attention,owl} from './owl.js'
 import {distance,shafts,transmission} from './beams.js'
 
-const COUNT=12,BUGS=28
+const COUNT=12,BUGS=32
 const shader=`#version 300 es
 precision highp float;
 precision highp int;
@@ -53,7 +54,7 @@ vec3 blows(float x,float metres){
 vec2 perched(vec2 at){
   vec2 h=at-vec2(294.,157.);
   float r=length(h/vec2(33.,27.)),skull=1.-smoothstep(1.,1.5,r),dome=pow(max(0.,1.-r*r),.8);
-  vec2 d=dome*vec2(turn.x*10.5,turn.y*6.);
+  vec2 d=dome*vec2(turn.x*(turn.x<0.?8.2:10.),turn.y*6.);
   d+=skull*(turn.z*.23*vec2(-h.y,h.x)+vec2(turn.w*1.3,-.45*body.x-1.2*body.y));
   vec2 b=at-vec2(281.,197.);
   float chest=(1.-smoothstep(.7,1.3,length(b/vec2(46.,36.))))*(1.-smoothstep(210.,221.,at.y));
@@ -139,8 +140,9 @@ void main(){
       vec3 moved=mix(slid(at,way*span,a,paint),slid(at,way*span,b,paint),abs(2.*a-1.));
       paint=mix(paint,moved,wet);
       // Ripples ride on it, long across the pools and long down the falls.
-      vec2 q=steep>.5?vec2(at.x/46.,at.y/420.-run.z*2.):vec2(at.x/120.-way.x*.02*sin(6.2832*run.x),at.y/22.-run.z);
-      float n=textureLod(field,vec3(q,run.z*2.),0.).g*.6+textureLod(field,vec3(q*2.7+.4,run.z*3.),0.).b*.4;
+      // Clocks are only ever multiplied by whole numbers, or they would skip.
+      vec2 q=steep>.5?vec2(at.x/46.,at.y/420.):vec2(at.x/120.-way.x*.02*sin(6.2832*run.x),at.y/22.),down=vec2(0.,steep>.5?2.:1.)*run.z;
+      float n=textureLod(field,vec3(q-down,run.z*2.),0.).g*.6+textureLod(field,vec3(q*2.7+.4-3.*down,run.z*3.),0.).b*.4;
       paint*=1.+wet*mix(.55,.8,steep)*(n-.46);
       glint=wet*smoothstep(.56,.76,n)*(1.-.4*steep);
     }
@@ -284,7 +286,7 @@ export async function createLive(canvas,pack,load,makeCanvas){
     art,info,city,buffer:makeCanvas(1,1),
     sync(){g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4))},
     // Levels and the hour come with the moving layer, from render.js.
-    present({climate,time,air,slant},patches,{levels,hour,utc,cover,wind,leaf,bugs}){
+    present({climate,time,air,slant},patches,{levels,hour,utc,cover,wind,leaves,bugs}){
       breeze??=[26,17,11].map((distance,i)=>wind({distance,x:700+120*i}))
       sway??=createBreeze(wind)
       const day=smooth((hour-5)/2)*smooth((20-hour)/2),noon=smooth((hour-7.5)/2.5)*smooth((17.6-hour)/2.8)
@@ -326,14 +328,14 @@ export async function createLive(canvas,pack,load,makeCanvas){
       g.uniform4f(at.drift,turn(utc/1000*.0021),turn(utc/1000*.0037),turn(utc/1000/310),0)
       g.uniform4f(at.wanted,+want.lanterns,+want.shafts,+want.mist,+want.wind)
       g.uniform3fv(at.gust,sway(time))
-      const bird=owl(pack.wind.seed+900,time,{night:1-day,rain:air.rain,leaf})
+      const bird=owl(pack.wind.seed+900,time,{night:1-day,rain:air.rain,leaf:attention(leaves)})
       g.uniform4f(at.turn,...bird.turn)
       g.uniform4f(at.body,...bird.body)
       g.uniform2f(at.eyes,...want.owl?bird.eyes:[-1,-1])
       // Under trees nothing ever dries right out, least of all at dusk.
       g.uniform4f(at.damp,air.rain,want.drying?Math.max(air.wet,.74-.42*noon):1,time%600,0)
       g.uniform3f(at.slant,...slant)
-      const near=want.fireflies?bugs.slice(0,BUGS):[]
+      const near=want.fireflies?brightest(bugs,BUGS):[]
       g.uniform1i(at.bugs,near.length)
       if(near.length)g.uniform4fv(at.bug,near.flat())
       g.uniform4f(at.run,turn(time/2),turn(time/.625),turn(time*.11),+want.stream)

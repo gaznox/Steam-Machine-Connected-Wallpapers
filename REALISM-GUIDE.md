@@ -72,11 +72,19 @@ Each of these is working code. Copy the approach before inventing another.
 
 **Shade has a color.** When the sun is covered, warm walls fall back to cool shade at noon, and to violet at dawn and dusk. A neutral grey there looks like mold.
 
-**Plants and hanging things.** `scenes/last-train/plants.js` cuts them out and repairs what was behind. `engine/sway.js` bends them from the root, tips later than stems, and lighter parts more. They open exactly in their painted pose. In a picture filled with soft foliage, shifting the art in a shader with a smooth map of looseness is simpler and leaves no holes.
+**Plants and hanging things.** `scenes/last-train/plants.js` cuts them out and repairs what was behind. `engine/sway.js` bends them from the root, tips later than stems, and lighter parts more. They open exactly in their painted pose. In a picture full of foliage, do it in the shader as `scenes/lantern-trail/foliage.js` and `live.js` do: outline each plant roughly, let color decide which pixels are leaf, fill in what is behind, and move only leaf pixels over that. Trunks, rails and lanterns then stay perfectly still. A branch follows the wind through a damped spring, so it lags, overshoots and settles.
 
 **A large moving thing.** `engine/train.js`: it speeds up and slows down with weight, rocks slightly, and comes from both directions. Its light arrives before it does and leaves after it, falls on what it passes, and mirrors in puddles.
 
 **An animal.** `engine/cat.js`: mostly still. Slow breathing, then rare small movements of one part at a time, with one slow act such as washing. It reacts to the scene's main event. That reaction is the most charming second in the film.
+
+**A head that turns.** `perched` in `scenes/lantern-trail/live.js`: slide the face within its own outline, most at the middle and not at all at the rim. Add a small tilt about the neck. Hold each look for seconds and turn in a third of one, as birds do. Draw eyes in the head's own coordinates so they turn with it.
+
+**Running water.** `scenes/lantern-trail/stream.js`: outline pools and falls, note which way each runs, and slide the painted water itself along that. Two copies half a cycle apart hide each other's restart. Add ripples that catch only light which is really there.
+
+**Small wandering lights.** Let each light the leaves and water around it. That did more for the fireflies than any change to the fireflies.
+
+**Something rare and far off.** `createDeer` in `scenes/lantern-trail/critters.js`: give it a place to come from and go back to, such as behind a bush, so it never has to fade in. Draw it coarsely in the colors of the haze there.
 
 **Rain.** Three distances of streaks at different speeds, leaning with the wind a moment late. Rings in puddles, drips that outlast the rain, surfaces that darken in minutes and dry in patches over an hour.
 
@@ -120,6 +128,9 @@ There are 33 ms per frame. Aim for 20 ms or less in total. `npm run speed` measu
 | First frame differs from the second | A special opening frame. Give it the same light as the rest, or drop it |
 | A pulse every 8.3 seconds in a film | The video's own keyframes, not the scene |
 | Works on your server, plain when opened from disk | Browsers do not let a `file://` page read its own pictures. Expected, and the fallback handles it |
+| Moving water looks scribbled | Each spot had its own timing. Vary it slowly across the water, and only sideways in a fall |
+| A small thing blinks out behind another | It was switched by a rule. Let it fade or slip past the edge |
+| The live view works but the painted fallback crashes | They share drawing code. Run `npm run trail:check` after any change there |
 
 ## Looking at it
 
@@ -151,6 +162,6 @@ Report what was not tested. So far that is always the Steam Machine itself, unti
 | Scene | State | Best next steps |
 | --- | --- | --- |
 | Last Train, Last Train Cycle | Finished to this standard | Steam Machine test |
-| Lantern Trail | Light and mist are live. Leaves, rain and stream still run on their own clocks | Follow [its plan](LANTERN-REALISM.md) |
+| Lantern Trail | Finished through phase 7 of [its plan](LANTERN-REALISM.md) | Review. A good model for any scene without a visible sky |
 | Maple Street | Deliberately still. An animated version with people and cars was [rejected on viewing](archive/maple-street-live/README.md) | Ask first. Light, weather and wind in the leaves suit it better than traffic |
 | A new scene | – | Choose art with visible depth, one clear light source, something that moves in wind, something that gets wet, and one living thing |

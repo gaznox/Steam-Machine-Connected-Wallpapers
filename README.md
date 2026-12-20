@@ -20,17 +20,28 @@ The [authoring step](scenes/maple-street/bake.js) derives every texture from the
 
 ## The Lantern Trail
 
-[Sunset time-lapse](review/lantern-trail-4k.mp4) · [Four times of day](review/trail.png) · [Download Lantern Trail for Steam](https://github.com/gaznox/Steam-Machine-Connected-Wallpapers/raw/refs/heads/main/downloads/Lantern-Trail-4K.zip)
+[Afternoon to moonrise](review/lantern-trail-4k.mp4) · [Four moods](review/trail.png) · [Close up](review/trail-lanterns.png) · [Download Lantern Trail for Steam](https://github.com/gaznox/Steam-Machine-Connected-Wallpapers/raw/refs/heads/main/downloads/Lantern-Trail-4K.zip)
 
-![The Lantern Trail from sunset to moonrise](review/trail.png)
+![The Lantern Trail before sunset, at noon, by moonlight and in a storm](review/trail.png)
 
 **Install the offline screensaver** by extracting the ZIP into `~/.steam/root/config/uioverrides/screensavers/`. Check that `Lantern Trail/index.html` is directly inside that directory. Choose Lantern Trail under Customization in Steam Big Picture. You can also extract the folder elsewhere and open its index.html in a browser. Keep the accompanying files together. No server or Node installation is required for the offline download.
 
-**Build from source** with Node 22 and zip installed. Run `npm ci`, then `npm run trail`. Open `dist/Lantern Trail/index.html` for the standalone preview or run `npm run steam -- trail` to install it alongside Last Train. The offline demonstration has seven lit lanterns and 26 fireflies. The silent film accelerates the sky from late afternoon through moonrise with all 100 positions occupied. Leaves move at their normal speed. [Inspect the lanterns up close](review/trail-lanterns.png).
+**Build from source** with Node 22 and zip installed. Run `npm ci`, then `npm run trail`. Open `dist/Lantern Trail/index.html` for the standalone preview or run `npm run steam -- trail` to install it alongside Last Train. The offline demonstration has seven lit lanterns and 26 fireflies. The silent film speeds up the sky from late afternoon through moonrise with all 100 positions occupied. Everything else moves at its normal speed.
 
 For local shared presence run `npm start` and open http://127.0.0.1:5173/trail/ on the local server. The 100 positions include 12 lanterns interleaved with 88 blinking fireflies. Further arrivals share positions. A configured `PRESENCE_URL` produces a separate online ZIP for Steam. The server must support the new 100-position layout. Run `npm run trail:check` to test the built scene and `npm run trail:review` to recreate the previews.
 
-The 3840 × 2160 renderer scales the approved 1672 × 941 illustration. Light passes through three layers of canopy gaps before reaching mist and the trail. The source angle controls which paths open or close. A mask derived from the artwork blocks foreground trunks and leaves. The moving light softens with distance and responds to rain and lunar phase. Some ambient highlights remain in the original illustration. Twelve independent maple leaf sources span the distant trees, bridge and foreground. The forest uses fixed local dawn and dusk times, phase-dependent nighttime brightness, autumn foliage and occasional rain. The scene stays in autumn. Steam hardware performance and live multiplayer still need verification.
+**A living forest.** With WebGL2 and a graphics chip, the scene is lit live in [one pass](scenes/lantern-trail/live.js) over the approved 1672 × 941 illustration, at 3840 × 2160:
+
+- Lit lanterns light the boards, bark and leaves near them. A dark lantern leaves no light behind.
+- One breeze moves [branches, ferns and moss](scenes/lantern-trail/foliage.js), the crowns that let the sun and moon through, and every falling leaf.
+- The [stream](scenes/lantern-trail/stream.js) runs, breaks below its falls and sometimes carries a leaf away.
+- The [owl](scenes/lantern-trail/owl.js) sleeps by day. At night it looks around, tilts its head and watches leaves fall.
+- Storms come from the same weather as Last Train. Rain rings on the walk, roofs and moss drip, and the boards dry over about an hour.
+- [Fireflies, moths and a deer](scenes/lantern-trail/critters.js). Fireflies light what they pass. Moths only visit lit lanterns. The deer is rare.
+
+Each effect has a switch under `sky.effects` in [the scene definition](scenes/lantern-trail/pack.js). Without WebGL2, without a graphics chip, or when index.html is opened from disk, a simpler painted version runs by itself. Use `npm start` to see the live one on a computer. `node tools/hour-check.js trail` plays an hour quickly and fails if memory grows. `bash tools/trail-film.sh` films any moment. [The plan](LANTERN-REALISM.md) records how it was built.
+
+The forest keeps fixed local dawn and dusk times and stays in autumn. Steam hardware performance and live multiplayer still need verification.
 
 ## Last Train
 

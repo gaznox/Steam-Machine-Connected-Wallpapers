@@ -18,6 +18,14 @@ export function firefly(i,t){
     y+size*(19*noise(1000+i,t/6.1)+6*noise(1100+i,t/1.9)),size]
 }
 
+// The brightest few, for the shader. The last of them is always at nothing,
+// so one taking another's place is never seen.
+export function brightest(bugs,most){
+  if(bugs.length<=most)return bugs
+  const list=bugs.slice().sort((a,b)=>b[2]-a[2]),floor_=list[most][2]
+  return list.slice(0,most).map(([x,y,v,size])=>[x,y,(v-floor_)/Math.max(1e-6,1-floor_),size])
+}
+
 // Up to three moths to a lantern, coming and going. Nobody home, no moths.
 export function moths(lamps,levels,t,night,rain){
   const out=[]

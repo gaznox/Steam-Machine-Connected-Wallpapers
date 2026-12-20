@@ -70,7 +70,7 @@ export function leafAt(e,p,t,carry=0){
 export function notice(e,p,[x,y]){
   if(e.size<9)return 0
   const near=Math.hypot(x-296,(y-158)*.8)
-  return near<330?Math.min(1,(330-near)/90,p*7,(1-p)*5):0
+  return near<270?Math.min(1,(270-near)/110,p*7,(1-p)*5):0
 }
 export function leaf(g,e,p,t,day,carry=0){
   const {size,seed}=e,[px,py,phase]=leafAt(e,p,t,carry)

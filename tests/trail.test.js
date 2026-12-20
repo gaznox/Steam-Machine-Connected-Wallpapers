@@ -186,3 +186,29 @@ test('fireflies wander smoothly, moths need a lit lantern, and the deer leaves a
     a=d
   }
 })
+
+import {attention} from '../scenes/lantern-trail/owl.js'
+import {brightest} from '../scenes/lantern-trail/critters.js'
+import {leafAt,notice} from '../scenes/lantern-trail/leaves.js'
+test('the owl looks from leaf to leaf, and firefly light never snaps',()=>{
+  let seed=77
+  const events=new Timeline({events:leafEvents},()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296))
+  const smooth=v=>{const u=Math.min(1,Math.max(0,v));return u*u*(3-2*u)}
+  let before=null,followed=0
+  for(let t=0;t<900;t+=1/30){
+    const leaf=attention(events.at(t,[]).map(({event,p})=>{const [x,y]=leafAt(event,p,t);return {x,y,near:smooth(notice(event,p,[x,y]))}}).filter(l=>l.near>0))
+    const now=owl(5,t,{night:1,leaf})
+    if(leaf?.near>.5)followed++
+    if(before)for(let i=0;i<3;i++)assert(Math.abs(now.turn[i]-before.turn[i])<.36,'Jumps at '+t+': '+(now.turn[i]-before.turn[i]))
+    before=now
+  }
+  assert(followed>600,'It should follow some')
+  // Forty lights, each swelling in its own time, through a list of twelve.
+  const at=t=>brightest(Array.from({length:40},(_,i)=>[i,0,Math.max(0,Math.sin(t*(.5+.013*i)+i)),1]),12)
+  let old=new Map(at(0).map(b=>[b[0],b[2]]))
+  for(let t=.01;t<60;t+=.01){
+    const now=new Map(at(t).map(b=>[b[0],b[2]]))
+    for(const i of new Set([...old.keys(),...now.keys()]))assert(Math.abs((now.get(i)||0)-(old.get(i)||0))<.2,i+' at '+t)
+    old=now
+  }
+})

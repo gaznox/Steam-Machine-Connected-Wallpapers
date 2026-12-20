@@ -37,7 +37,7 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas,wind){
     const night=1-day
     const wet=events.find(a=>a.event.kind==='rain')
     const cover=open?air?.rain||0:wet?showerStrength(wet.p):0
-    if(open)render.flyers={levels,hour,utc,cover,wind,leaf:null,bugs:[]}
+    if(open)render.flyers={levels,hour,utc,cover,wind,leaves:[],bugs:[]}
     if(open)g.clearRect(0,0,canvas.width,canvas.height)
     else if(last!==hour || prior!==cover || !t || pack.lamps.some((_,i)=>old[i*8]!==levels[i*8])){
       last=hour
@@ -145,9 +145,9 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas,wind){
         const went=airs.has(e.seed)?carried(airs.get(e.seed),t-p*e.duration,t):p*e.duration*.8
         const carry=went*e.size*.55
         leaf(g,e,p,t,day,carry)
-        // The owl follows whichever falls closest to it.
+        // The owl follows those that fall close to it.
         const place=leafAt(e,p,t,carry),near=smooth(notice(e,p,place))
-        if(open && near>(render.flyers.leaf?.near||0))render.flyers.leaf={x:place[0],y:place[1],near}
+        if(open && near>0)render.flyers.leaves.push({x:place[0],y:place[1],near})
       }
       if(e.kind==='raft'){
         const [x,y]=raft(p*trip),size=4+5*smooth((y-575)/250)

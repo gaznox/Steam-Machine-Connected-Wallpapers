@@ -1,6 +1,6 @@
-// Plays an hour of the built Last Train Cycle as fast as the machine allows and
-// watches its memory. Needs a GPU. Run it under a memory cap:
-//   systemd-run --user --scope -p MemoryMax=8G node tools/hour-check.js
+// Plays an hour of a built scene as fast as the machine allows and watches its
+// memory. Needs a GPU. Run it under a memory cap:
+//   systemd-run --user --scope -p MemoryMax=8G node tools/hour-check.js [cycle|trail]
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import {readFile,readdir} from 'node:fs/promises'
@@ -50,7 +50,7 @@ try{
       }
     }
   })
-  await page.goto('http://127.0.0.1:'+PORT+'/cycle/')
+  await page.goto('http://127.0.0.1:'+PORT+'/'+(process.argv[2]||'cycle')+'/')
   await page.waitForSelector('canvas[data-rendered]')
   assert(await page.evaluate(()=>!!document.querySelector('canvas').getContext('webgl2')),'The live sky did not start')
   const tools=await page.context().newCDPSession(page),seen=[]

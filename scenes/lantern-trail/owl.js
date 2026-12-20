@@ -18,6 +18,16 @@ function looking(seed,time){
   const f=smooth((time-n*slot-start)/.38),a=at(n-1),b=at(n)
   return a.map((v,i)=>max(-1,min(1,v+(b[i]-v)*f)))
 }
+// Between several leaves it looks from one to the next without a jump, each
+// weighed by how near it is. Leaves are given as {x, y, near}.
+export function attention(leaves){
+  let sum=0,x=0,y=0,none=1
+  for(const l of leaves){
+    const w=l.near**3
+    sum+=w;x+=w*l.x;y+=w*l.y;none*=1-l.near
+  }
+  return sum>1e-9?{x:x/sum,y:y/sum,near:1-none}:null
+}
 // Leaf is the place of one falling near it, and how closely it is followed.
 export function owl(seed,time,{night=0,rain=0,leaf=null}={}){
   const settle=smooth((time-3)/4),awake=smooth((night-.25)/.5)
