@@ -1,3 +1,4 @@
+import {createDeer,drawMoth,firefly,moths,visit} from './critters.js'
 import {raft,trip} from './stream.js'
 import {leaf,leafAfloat,leafAt,notice,leafEvents,metres} from './leaves.js'
 import {carried} from './breeze.js'
@@ -9,8 +10,6 @@ const {sin,cos,PI}=Math
 const fract=n=>n-Math.floor(n)
 const smooth=n=>{const v=Math.min(1,Math.max(0,n));return v*v*(3-2*v)}
 const falls=[[548,583,19,25],[603,641,16,30],[681,710,45,30],[785,790,42,29]]
-const zones=[[245,327,114,155],[714,560,237,115],[1060,323,445,146],[292,529,156,102],
-  [780,350,223,100],[558,690,160,116],[1340,180,265,176],[205,680,211,116]]
 function glow(g,x,y,w,h,color,strength){
   g.save()
   g.translate(x,y)
@@ -29,6 +28,7 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas,wind){
   const g=canvas.getContext('2d',{alpha:open}),s=buffer.getContext('2d',{alpha:open})
   const sx=canvas.width/1672,sy=canvas.height/941
   const drawBeams=!open && createBeams(canvas,art.canopy)
+  const drawDeer=open && createDeer(makeCanvas)
   let prior,last,old=[]
   const airs=new Map(wind?leafEvents.map(e=>[e.seed,wind({x:e.x,distance:metres(e.size)})]):[])
   const bugs=pack.anchors.flatMap((a,slot)=>a.kind==='firefly'?[{i:a.index,slot}]:[])
@@ -37,7 +37,7 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas,wind){
     const night=1-day
     const wet=events.find(a=>a.event.kind==='rain')
     const cover=open?air?.rain||0:wet?showerStrength(wet.p):0
-    if(open)render.flyers={levels,hour,utc,cover,wind,leaf:null}
+    if(open)render.flyers={levels,hour,utc,cover,wind,leaf:null,bugs:[]}
     if(open)g.clearRect(0,0,canvas.width,canvas.height)
     else if(last!==hour || prior!==cover || !t || pack.lamps.some((_,i)=>old[i*8]!==levels[i*8])){
       last=hour
@@ -114,14 +114,16 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas,wind){
     for(const {i,slot} of bugs){
       const pulse=blink(i,t)*levels[slot]
       if(!pulse)continue
-      const [l,top,w,h]=zones[i%zones.length]
-      const x=l+w*fract(i*.618+.16)+11*sin(.62*t+i)+4*cos(t+i)
-      const y=top+h*fract(i*.414+.4)+7*cos(.74*t+i*2)
+      const [x,y,size]=firefly(i,t)
       g.globalAlpha=Math.min(1,pulse)
-      glow(g,x,y,13,13,'222,244,97',.48)
+      const halo=13*Math.max(.8,size)
+      glow(g,x,y,halo,halo,'222,244,97',.48)
       g.fillStyle='#fffbb2'
-      g.fillRect(Math.round(x)-1,Math.round(y)-1,3,3)
+      const dot=size>1.1?4:3
+      g.fillRect(Math.round(x)-1,Math.round(y)-1,dot,dot)
+      if(open)render.flyers.bugs.push([x,y,Math.min(1,pulse),size])
     }
+    if(open && night>.3)for(const moth of moths(pack.lamps,levels,t,night,cover))drawMoth(g,moth,night)
     g.globalAlpha=1
     for(const {event:e,p} of events){
       if(e.kind==='rain'){if(!open)shower(g,rain,p,pack.size,levels);continue}
@@ -152,8 +154,9 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas,wind){
         g.globalAlpha=Math.min(1,p*14,(1-p)*9)
         leafAfloat(g,x,y,size,.5*t+2*sin(.7*t),day)
       }
+      if(e.kind==='deer' && drawDeer)drawDeer(g,p*visit,day)
       if(e.kind==='butterfly' && day){
-        g.globalAlpha*=day
+        g.globalAlpha*=day*(1-cover)
         g.translate(410+p*510,541+44*sin(p*10)+6*cos(t*4))
         g.fillStyle='#e6d6af'
         const w=2+3*Math.abs(sin(t*13))

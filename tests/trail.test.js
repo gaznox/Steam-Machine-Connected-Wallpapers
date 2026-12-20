@@ -158,3 +158,31 @@ test('the owl sleeps by day, wakes at night and never jumps',()=>{
   const watching=owl(5,60,{night:1,leaf:{x:420,y:260,near:1}}),other=owl(5,60,{night:1,leaf:{x:240,y:60,near:1}})
   assert(watching.turn[0]>.5 && other.turn[0]<-.2 && other.turn[1]<watching.turn[1])
 })
+
+import {firefly,moths,deer,visit} from '../scenes/lantern-trail/critters.js'
+test('fireflies wander smoothly, moths need a lit lantern, and the deer leaves as it came',()=>{
+  for(let i=0;i<88;i+=3){
+    let [a,b]=firefly(i,0),far=0
+    const [p,q]=[a,b]
+    for(let t=1/30;t<60;t+=1/30){
+      const [x,y]=firefly(i,t)
+      assert(Math.hypot(x-a,y-b)<2 && x>0 && x<1672 && y>60 && y<941)
+      far=Math.max(far,Math.hypot(x-p,y-q));[a,b]=[x,y]
+    }
+    assert(far>12,'It should go somewhere')
+  }
+  const on=Array(100).fill(1),off=Array(100).fill(0)
+  let seen=0
+  for(let t=0;t<600;t+=2){
+    seen+=moths(trail.lamps,on,t,1,0).length
+    assert.equal(moths(trail.lamps,off,t,1,0).length+moths(trail.lamps,on,t,0,0).length+moths(trail.lamps,on,t,1,1).length,0)
+  }
+  assert(seen>300 && seen<3000,seen+'')
+  let a=deer(0)
+  assert(a.x>620 && deer(visit).x>625,'Starts and ends behind the bush')
+  for(let s=1/30;s<visit;s+=1/30){
+    const d=deer(s)
+    assert(Math.abs(d.x-a.x)<.5 && Math.abs(d.head-a.head)<.08 && Math.abs(d.turn-a.turn)<.08)
+    a=d
+  }
+})

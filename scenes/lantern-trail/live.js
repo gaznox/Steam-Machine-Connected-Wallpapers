@@ -9,7 +9,7 @@ import {feet,reach} from './stream.js'
 import {owl} from './owl.js'
 import {distance,shafts,transmission} from './beams.js'
 
-const COUNT=12
+const COUNT=12,BUGS=28
 const shader=`#version 300 es
 precision highp float;
 precision highp int;
@@ -31,6 +31,8 @@ uniform vec4 turn,body;          // of the owl: yaw, nod, tilt, shake; breath, p
 uniform vec2 eyes;
 uniform vec4 damp;               // rain, how wet the walk is, seconds
 uniform vec3 slant;
+uniform vec4 bug[${BUGS}];            // place, brightness, size
+uniform int bugs;
 uniform vec4 run;                // stream clocks, and whether it runs
 uniform vec4 flow;               // clocks that run from 0 to 1
 out vec4 o;
@@ -215,6 +217,14 @@ void main(){
     }
   }
   c+=vec3(1.,.55,.22)*warm*most*wanted.x*(1.4*glint+.7*foam+1.1*plop);
+  // Each firefly lights the leaves around it, more where they are near.
+  for(int i=0;i<bugs;i++){
+    vec2 d=(at-bug[i].xy)/(30.*bug[i].w);
+    if(abs(d.x)>2. || abs(d.y)>2.)continue;
+    float near_=exp(-2.4*dot(d,d))*bug[i].z*(.22+.78*night);
+    c+=(paint*1.15+.015)*vec3(.62,.95,.20)*near_*(1.-.6*far);
+    c+=vec3(.6,.9,.3)*glint*near_;
+  }
   // The mirrored light on the boards belongs to two of them.
   if(at.x>corner.x && at.y>corner.y){
     float tremble=1.+.22*(textureLod(field,vec3(at.x/210.,at.y/26.-flow.z,flow.w),0.).g-.45)*air.z;
@@ -274,7 +284,7 @@ export async function createLive(canvas,pack,load,makeCanvas){
     art,info,city,buffer:makeCanvas(1,1),
     sync(){g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4))},
     // Levels and the hour come with the moving layer, from render.js.
-    present({climate,time,air,slant},patches,{levels,hour,utc,cover,wind,leaf}){
+    present({climate,time,air,slant},patches,{levels,hour,utc,cover,wind,leaf,bugs}){
       breeze??=[26,17,11].map((distance,i)=>wind({distance,x:700+120*i}))
       sway??=createBreeze(wind)
       const day=smooth((hour-5)/2)*smooth((20-hour)/2),noon=smooth((hour-7.5)/2.5)*smooth((17.6-hour)/2.8)
@@ -323,6 +333,9 @@ export async function createLive(canvas,pack,load,makeCanvas){
       // Under trees nothing ever dries right out, least of all at dusk.
       g.uniform4f(at.damp,air.rain,want.drying?Math.max(air.wet,.74-.42*noon):1,time%600,0)
       g.uniform3f(at.slant,...slant)
+      const near=want.fireflies?bugs.slice(0,BUGS):[]
+      g.uniform1i(at.bugs,near.length)
+      if(near.length)g.uniform4fv(at.bug,near.flat())
       g.uniform4f(at.run,turn(time/2),turn(time/.625),turn(time*.11),+want.stream)
       g.uniform4f(at.flow,turn(time*.061),turn(time*.17),turn(time*.035),turn(time*.021))
       g.drawArrays(g.TRIANGLES,0,3)

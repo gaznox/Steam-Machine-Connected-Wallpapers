@@ -20,7 +20,7 @@ The same method as [Last Train](REALISM.md), following the [guide](REALISM-GUIDE
 | 3 Water | The stream really flows, splashes at each fall and carries a leaf now and then. It mirrors lanterns and moonlight | Close-up and full scene | Built, in review |
 | 4 The owl | Breathes, turns its head, ruffles, opens its eyes at night, watches a falling leaf | Close-up by day and night | Built, in review |
 | 5 Rain | Comes from real storms, drips from leaves and lantern roofs, rings on the boards. The walk dries over an hour | A storm arriving and drying | Built, in review |
-| 6 Small lives | Fireflies wander and light the ferns they pass. Moths at lit lanterns. Rarely a deer far down the path | One clip each | Waiting |
+| 6 Small lives | Fireflies wander and light the ferns they pass. Moths at lit lanterns. Rarely a deer far down the path | One clip each | Built, in review |
 | 7 Tune | Ten unbroken minutes, memory, packages, previews | Ten minutes | Waiting |
 
 ## Rules special to this scene
