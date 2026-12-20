@@ -3,7 +3,8 @@
 import {climate,weatherAt} from './climate.js'
 import {createHeavens} from './heavens.js'
 import {paletteRows} from './sky.js'
-import {createWind} from './wind.js'
+import {createWind,noise} from './wind.js'
+const smooth=u=>{const v=Math.min(1,Math.max(0,u));return v*v*(3-2*v)}
 
 // A scene that never leaves the night keeps its moon where it was painted.
 function nightly({palette,moon}){
@@ -15,20 +16,55 @@ function nightly({palette,moon}){
   return ()=>({...still,rows})
 }
 
+// Rain falls from the darkest cloud, in waves, for as long as it is overhead.
+export function rainAt(t){
+  return smooth((weatherAt(t).storm-.5)/.38)*(.72+.28*noise(521,t/210))
+}
+// How wet the ground is, from 0 to 1. Found by going back over the weather
+// of the last two hours, so it is right however the scene was started.
+// Soaking takes minutes. Drying takes a little over an hour.
+const STEP=60,BACK=120,memory=new Map()
+function soaked(n){
+  if(memory.has(n))return memory.get(n)
+  let wet=0
+  for(let i=n-BACK;i<n;i++){
+    const rain=rainAt(i*STEP)
+    wet=Math.min(1,Math.max(0,wet+rain*(1-wet)*STEP/260-(1-rain)*STEP/4300))
+  }
+  if(memory.size>8)memory.delete(memory.keys().next().value)
+  memory.set(n,wet)
+  return wet
+}
+export function wetAt(t){
+  const n=Math.floor(t/STEP),f=t/STEP-n
+  return soaked(n)*(1-f)+soaked(n+1)*f
+}
+
 export function createWorld(pack){
   const heavens=pack.sky && (pack.cycle?createHeavens(pack.cycle,pack.sky.palette):nightly(pack.sky))
+  const wind=createWind(pack.wind),{effects={}}=pack.sky||{}
+  // The wind at three distances, for rain far off, midway and close by.
+  const depths=[60,25,9].map(distance=>wind({distance}))
   return {
-    wind:createWind(pack.wind),
+    wind,
+    // Events the live view handles itself, from the weather.
+    events:pack.events.filter(e=>e.kind!=='shower'),
     // Everything overhead at one instant. Weather follows world time, so all
     // viewers see the same clouds. Hour is the local clock of this viewer.
-    at(hour,utcMs){
-      return {...heavens(hour,utcMs),climate:climate(utcMs/1000)}
+    // Time is seconds since the scene opened, which the wind runs on.
+    at(hour,utcMs,time=0){
+      const t=utcMs/1000,sky=heavens(hour,utcMs),above=climate(t),day=sky.phase[2]
+      const rain=effects.rain?rainAt(t):0,soak=effects.drying?wetAt(t):1
+      return {...sky,climate:above,time,
+        // A drop takes a moment to take up the wind it falls through.
+        slant:depths.map(air=>.115*[.2,.7,1.2,1.7].reduce((s,ago)=>s+air(Math.max(0,time-ago)).across/4,0)),
+        // Night air leaves dew, so roofs only dry right through by day.
+        air:{rain,wet:Math.max(soak,.5*(1-day)),drip:Math.max(rain,smooth((soak-.5)/.45)),
+          murk:Math.min(1,.6*above.haze+.5*rain)}}
     },
-    // Rain needs a storm overhead for as long as it plans to fall.
+    // Aircraft keep clear of storms.
     allows(event,utcMs){
-      if(event.kind!=='shower')return true
-      const t=utcMs/1000
-      return [0,.5,1].every(u=>weatherAt(t+u*event.duration).storm>.4)
+      return event.kind!=='aircraft' || weatherAt(utcMs/1000).storm<.4
     }
   }
 }

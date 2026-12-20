@@ -10,7 +10,7 @@ export async function createLive(canvas,pack,load,makeCanvas){
   if(!sky)return null
   const art=await load(pack.sky.textures)
   // Pages opened from disk may not hand pictures to the GPU. Find out now.
-  sky.attach(art.surface)
+  sky.attach(art.surface,art.roofs)
   return {
     art,info:sky.info,sync:sky.sync,
     city:makeCanvas(canvas.width,canvas.height),

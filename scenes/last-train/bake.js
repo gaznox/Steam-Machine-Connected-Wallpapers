@@ -2,6 +2,7 @@ import {createCanvas,loadImage} from '@napi-rs/canvas'
 import {writeFile} from 'node:fs/promises'
 import {skyAt} from './surface.js'
 import {bakePlants,fill} from './plants.js'
+import {bakeRoofs} from './roofs.js'
 import {bakeSurface,cutSky,skyMask} from './cutout.js'
 
 // Only the authoring pipeline needs to know the layout and palette of this city.
@@ -135,6 +136,7 @@ export async function bake(pack,out,W,H){
   pack.plants.clean(ctx)
   delete pack.plants.clean
   await bakeSurface(ctx.getImageData(0,0,W,H).data,W,H,W/w,H/h,opening,pack.anchors,out+'/surface.png')
+  await bakeRoofs(pack,out,W,H)
   return ['city','shadows','rail',...plants]
 }
 

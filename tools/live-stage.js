@@ -38,9 +38,14 @@ export async function openStage({cycle=false,width=W,effects={},scissor}={}){
     window.paint=({time=20,utc,hour,levels,sky,seed=1,events=[],air})=>{
       const on=levels?pack.anchors.map((_,i)=>levels[i]??0):pack.anchors.map(()=>1)
       const running=events.map(([kind,p,dice=.1,pane])=>{const event=pack.events.find(e=>e.kind===kind);return {event,p,dice,pane:event.panes?.[pane||0]}})
-      draw(time,on,running,pack.cycle?hour:undefined,pack.cycle?utc:undefined,air)
-      const state=world.at(hour,utc)
-      if(sky)state.climate=app.steady(typeof sky==='string'?app.skies[sky]:sky,seed)
+      const state=world.at(hour,utc,time)
+      // A fixed sky leaves the painted, wet roofs unless told otherwise.
+      if(sky){
+        state.climate=app.steady(typeof sky==='string'?app.skies[sky]:sky,seed)
+        state.air={rain:0,wet:1,murk:0,drip:0}
+      }
+      Object.assign(state.air,air)
+      draw(time,on,running,pack.cycle?hour:undefined,pack.cycle?utc:undefined,state.air)
       live.present(state,draw.patches)
       return state
     }

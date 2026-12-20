@@ -4,6 +4,7 @@ import {bake as original} from '../last-train/bake.js'
 import {skies} from './palette.js'
 import {clamp,smooth,skyAt,surface} from '../last-train/surface.js'
 import {bakePlants} from '../last-train/plants.js'
+import {bakeRoofs} from '../last-train/roofs.js'
 import {cutSky,skyMask} from '../last-train/cutout.js'
 
 const mix=(a,b,f)=>a+(b-a)*f
@@ -176,5 +177,6 @@ export async function bake(pack,out,W,H){
   const lit=await bakeLighting(pack,out,W,H)
   const plants=await bakePlants(pack,c.getImageData(0,0,W,H).data,out,W,H,Object.keys(skies))
   delete pack.plants.clean
+  await bakeRoofs(pack,out,W,H,Object.keys(skies))
   return textures.concat(lit,plants)
 }

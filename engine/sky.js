@@ -14,6 +14,7 @@ void main(){
 }`
 const head=`#version 300 es
 precision highp float;
+precision highp int;
 precision highp sampler3D;
 `
 // Perlin-Worley in red, three octaves of billows in the others. Every octave
@@ -191,9 +192,44 @@ uniform vec3 air[${ROWS}],shade[${ROWS}],bright[${ROWS}];
 uniform vec3 sunTint,glowTint;
 uniform float tones;
 #ifdef CITY
-uniform sampler2D city_,surface,shadow,mirror;
+uniform sampler2D city_,surface,shadow,mirror,roofs;
 uniform vec3 wanted;      // shadows, weather, reflections
 uniform vec2 beams;       // direct light from the sun and the moon
+uniform vec4 damp;        // rain, wet ground, seconds, drying wanted
+uniform vec3 slant;       // lean of the rain far off, midway and close by
+uniform vec4 hours;       // how much of night, dawn, day and dusk
+// Two even random numbers for a pair of whole ones.
+vec2 dice(vec2 c,float n){
+  uvec3 v=uvec3(vec3(c+40000.,n+1.));
+  v=v*1664525u+1013904223u;
+  v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;
+  v^=v>>16u;
+  v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;
+  return vec3(v).xy/4294967295.;
+}
+// One depth of falling rain, as how much of a streak covers this spot.
+float streaks(vec2 p,float lean,float fall,vec2 cell,vec2 size,float share,float n){
+  float x=(p.x-lean*(p.y-470.))/cell.x,column=floor(x);
+  vec2 own=dice(vec2(column,0.),n);
+  float y=(p.y-fall*(.85+.3*own.x))/cell.y+own.y,drop=floor(y);
+  vec2 d=dice(vec2(column,drop),n+1.);
+  float along=(y-drop)*cell.y/(size.y*(.6+.7*d.y));
+  float across=abs(x-column-(.15+.7*d.y))*cell.x;
+  return step(d.x,share)*step(across,size.x)*smoothstep(0.,.5,along)*smoothstep(1.,.75,along);
+}
+// Rings where drops meet standing water, flattened by the low view.
+float rings(vec2 p,float t){
+  float ring=0.;
+  for(int i=0;i<2;i++){
+    vec2 q=p/vec2(17.,6.5)+float(i)*vec2(.5,.37),c=floor(q);
+    vec2 own=dice(c,float(20+i));
+    float beat=t*(.8+.1*floor(own.x*4.))+own.y*7.,n=floor(beat),u=beat-n;
+    vec2 d=dice(c+n*vec2(7.,13.),float(30+i));
+    float far=length(q-c-.5-(d-.5)*.35);
+    ring+=step(d.x,damp.x)*smoothstep(.07,.02,abs(far-u*.34))*(1.-u)*(1.-u);
+  }
+  return ring;
+}
 #endif
 out vec4 o;
 vec3 row(vec3 t[${ROWS}],float y){
@@ -377,12 +413,24 @@ void main(){
   vec3 behind=c.a<.998?heaven(at,uv):vec3(0.);
   vec4 m=textureLod(surface,vec2(uv.x,1.-uv.y),0.);
   vec3 color=c.rgb;
-  float day=phase.z;
+  float day=phase.z,tone,wet=1.;
+  // Dry ground is the same roof with its shine taken down to bare stone.
+  float low=(at.y-600.)/341.;
+  if(damp.w>0. && low>0.){
+    vec4 bare=textureLod(roofs,vec2(uv.x,low*.5),0.);
+    float stone=dot(hours,vec4(bare.r,textureLod(roofs,vec2(uv.x,low*.5+.5),0.).rgb));
+    wet=1.-smoothstep(0.,.3,bare.g-damp.y)*bare.b;
+    tone=dot(color,vec3(.3,.5,.2));
+    float matte=min(tone,stone+.14*max(0.,tone-stone));
+    // What is left of a mirrored window is a faint warmth on the stone.
+    vec3 dull=mix(color*matte/max(tone,.01),matte*vec3(.97,.98,1.1),.3+.5*day);
+    color=mix(dull,color,wet);
+  }
   // Rooms, lamps and the train make their own light and keep it.
   float lamp=max(m.r*smoothstep(.2,.36,color.r),(1.-day)*smoothstep(.08,.3,color.r-color.b));
   float open_=1.-lamp;
   // Direct light stops at the clouds. Pale roofs and edges lose the most.
-  float tone=dot(color,vec3(.3,.5,.2));
+  tone=dot(color,vec3(.3,.5,.2));
   // Far shadows are lost in the air between.
   float lost=(1.-textureLod(shadow,vec2(uv.x,m.b),0.).r)*wanted.x*open_*(1.-.5*m.b*m.b);
   // Warm masonry is where the sun was painted. Without it the wall falls
@@ -398,15 +446,30 @@ void main(){
   vec2 look=vec2(uv.x,1.-up.y*scale.y/size.y);
   vec3 seen=(textureLod(mirror,look,0.).rgb*2.+textureLod(mirror,look+vec2(.0015,.016),0.).rgb
     +textureLod(mirror,look-vec2(.0015,.016),0.).rgb)*.25;
-  color=clamp(color+(seen-row(air,up.y))*m.g*open_*wanted.z*.55*c.a,0.,1.);
+  color=clamp(color+(seen-row(air,up.y))*m.g*open_*wanted.z*.55*c.a*wet,0.,1.);
   // A storm takes the color and then the light. Distance fills with rain.
-  float gloom=city.x*wanted.y,murk=max(0.,city.y-.2)*wanted.y;
+  float gloom=city.x*wanted.y,murk=(max(0.,city.y-.2)+.28*damp.x)*wanted.y;
   tone=dot(color,vec3(.3,.5,.2));
   color=mix(color,tone*vec3(.93,.98,1.1),gloom*.36*open_);
   color*=1.-gloom*open_*mix(.2,.3,day);
   vec3 air_=mix(row(air,455.),row(shade,430.),.45);
   vec3 fog=mix(air_,vec3(dot(air_,vec3(.3,.5,.2)))*vec3(.94,.99,1.08),.35*gloom)*(1.-.16*gloom);
   color=mix(color,fog*c.a,murk*m.b*m.b*.62*(1.-.7*lamp));
+  if(damp.x>0.){
+    // Drawn on the same coarse grid as everything else.
+    vec2 p=(floor(at*1.4)+.5)/1.4;
+    if(m.g>.04 && low>0.)color*=1.+1.1*rings(p,damp.z)*smoothstep(.04,.3,m.g);
+    vec3 drops=vec3(
+      streaks(p,slant.x,damp.z*250.,vec2(4.,30.),vec2(.45,6.),.12+.34*damp.x,1.),
+      streaks(p,slant.y,damp.z*400.,vec2(9.,52.),vec2(.45,12.),.08+.34*damp.x,3.),
+      streaks(p,slant.z,damp.z*720.,vec2(26.,150.),vec2(.8,25.),.04+.3*damp.x,5.));
+    float fine=dot(drops,vec3(.13,.17,.13))*(.55+.45*damp.x)*smoothstep(0.,.12,damp.x);
+    // Drops take the color of the air, and flash in front of a lamp.
+    vec3 sheen=mix(vec3(.75,.83,1.),vec3(1.),day*.6);
+    o=vec4(behind*(1.-c.a)+color,1.);
+    o.rgb=mix(o.rgb,sheen,fine*(1.-.35*day))+lamp*c.a*fine*vec3(.5,.36,.2);
+    return;
+  }
   o=vec4(behind*(1.-c.a)+color,1.);
 }
 #endif
@@ -546,11 +609,13 @@ export function createSky(canvas,[w,h],{effects={}}={}){
     g.bindTexture(g.TEXTURE_2D,map)
     g.texSubImage2D(g.TEXTURE_2D,0,x,y,w,h,g.RGBA,g.UNSIGNED_BYTE,data)
   }
-  function attach(surface){
+  function attach(surface,roofs){
     const bind=unit=>{g.activeTexture(g.TEXTURE0+unit);return plain(g,g.createTexture())}
     bind(3)
     map=bind(4)
     g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,surface)
+    bind(7)
+    g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,roofs || surface)
     const size=[[256,64],[Math.ceil(canvas.width/8),Math.ceil(canvas.height/8)]]
     const [shadow,mirror]=size.map(([W,H],i)=>{
       g.activeTexture(g.TEXTURE5+i)
@@ -558,7 +623,7 @@ export function createSky(canvas,[w,h],{effects={}}={}){
     })
     below={shadow,mirror,size,shade:compile(g,shadeShader),join:compile(g,paintShader,'CITY')}
   }
-  function render({rows,climate:m,sun,moon,phase,sunTint,glowTint,beam=0,tones=7},city){
+  function render({rows,climate:m,sun,moon,phase,sunTint,glowTint,beam=0,tones=7,light=null,air={rain:0,wet:1},slant=[0,0,0],time=0},city){
     const moved=shifts(m)
     const shared=({at})=>{
       g.uniform1i(at.field,0)
@@ -632,7 +697,12 @@ export function createSky(canvas,[w,h],{effects={}}={}){
     g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true)
     g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,city)
     g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false)
-    for(const [i,name] of ['city_','surface','shadow','mirror'].entries())g.uniform1i(join.at[name],3+i)
+    const part_=name=>light?(light.from===name)*(1-light.amount)+(light.to===name)*light.amount:+!name
+    g.uniform4f(join.at.hours,...['','dawn','day','dusk'].map(part_))
+    // Fall starts over every ten minutes, well before its numbers grow coarse.
+    g.uniform4f(join.at.damp,air.rain,air.wet,time%600,effects.drying?1:0)
+    g.uniform3f(join.at.slant,...slant)
+    for(const [i,name] of ['city_','surface','shadow','mirror','roofs'].entries())g.uniform1i(join.at[name],3+i)
     g.uniform3f(join.at.wanted,...['shadows','weather','reflections'].map(k=>effects[k]?1:0))
     g.uniform2f(join.at.beams,beam,moon[2]*phase[0]*Math.max(0,1-2*day))
     g.drawArrays(g.TRIANGLES,0,3)

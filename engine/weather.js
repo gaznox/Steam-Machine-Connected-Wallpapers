@@ -56,6 +56,24 @@ export function shower(c,e,p,[w,h],levels){
   c.restore()
 }
 
+// Water gathering on a ledge and letting go. Fewer drops fall as it dries.
+// Returns [x, y, length] of each one now in the air.
+export function drips(ledges,time,wet){
+  const out=[]
+  for(const [n,[left,right,top,fall]] of ledges.entries()){
+    const count=Math.ceil((right-left)/16)
+    for(let i=0;i<count;i++){
+      const beat=time/(1.9+.5*scatter(n*97+i))+scatter(n*31+i),slot=Math.floor(beat)
+      if(scatter(slot*613+n*97+i)>.75*wet)continue
+      const t=(beat-slot)*2.2,x=left+(right-left)*(i+.2+.6*scatter(n*7+i*13))/count
+      // Swells for a second, then drops.
+      const y=t<1?1.5*t:1.5+230*(t-1)**2
+      if(y<fall)out.push([x,top+y,t<1?1+t:Math.min(6,2+9*(t-1))])
+    }
+  }
+  return out
+}
+
 export function aircraft(c,e,p){
   const x=Math.round(e.from[0]+p*(e.to[0]-e.from[0]))
   const y=Math.round(e.from[1]+p*(e.to[1]-e.from[1]))

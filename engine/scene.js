@@ -1,6 +1,6 @@
 import {lighting,sunPainter} from './cycle.js'
 import {moonPosition,moonPainter} from './moon.js'
-import {shower,aircraft} from './weather.js'
+import {shower,aircraft,drips} from './weather.js'
 import {createVapor} from './vapor.js'
 import {createMarks,offsetAt,plan,rock,sparks,tailLamps,trainGleam,createTrainLight} from './train.js'
 import {eye,pose,shift} from './cat.js'
@@ -163,7 +163,7 @@ function perform(c,{event:e,p,pane}){
   }
 }
 
-const still={murk:0,rain:0,wet:1}
+const still={murk:0,rain:0,wet:1,drip:0}
 // Keep the stationary exposure in a separate buffer. At rest only the
 // small moving rectangles are restored each tick, even on a 4K screen.
 function surface(w,h){
@@ -302,6 +302,11 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface,wind=cr
       if(run)sparks(c,train,offset,run.p,pass)
       for(const [x,y,span] of train.gleams)saveRect(x-2,y-2,x+span+14,y+14)
       trainGleam(c,train,offset,time,air.wet,light?.daylight||0)
+    }
+    if(open && air.drip>0)for(const [x,y,d] of drips(pack.sky.drips,time,air.drip)){
+      saveRect(x-2,y-d-2,x+2,y+2)
+      c.fillStyle='rgba(190,212,255,.5)'
+      c.fillRect(x-.6,y-d,1.2,d)
     }
     for(const m of otherMotions){
       saveRect(m.x-22,m.y-(m.h||0)-20,m.x+(m.dx||m.span||0)+30,m.y+21)

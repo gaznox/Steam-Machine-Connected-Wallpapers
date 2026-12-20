@@ -32,9 +32,11 @@ export const pack = {
   // The live sky. Textures here are only loaded when the host can draw it.
   // This scene stays at night with its moon where it was painted.
   sky: {
-    textures:['cut','surface'],palette:{night},moon:[1356,140,1,17],
+    textures:['cut','surface','roofs'],palette:{night},moon:[1356,140,1,17],
     // Each part can be turned off alone. With sky off the painting returns.
-    effects:{sky:true,shadows:true,weather:true,reflections:true}
+    effects:{sky:true,shadows:true,weather:true,reflections:true,rain:true,drying:true},
+    // Ledges that drip, as [left, right, height, fall].
+    drips:[[1187,1229,692,90],[1296,1412,727,70],[1127,1139,862,38],[996,1006,831,60],[214,288,345,60],[118,192,494,40],[564,650,806,26]]
   },
   // Things that answer the wind. Standing plants bend up from their root,
   // hanging ones swing down from it, and masts only tremble. Root and height

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createWorld} from '../engine/world.js'
+import {createWorld,rainAt,wetAt} from '../engine/world.js'
 import {Timeline} from '../engine/scene.js'
 import {weatherAt} from '../engine/climate.js'
 import {pack as night} from '../scenes/last-train/pack.js'
@@ -35,17 +35,33 @@ test('direct sunlight rises and sets without a jump',()=>{
   assert.equal(world.at(12,start).beam,1)
   assert.equal(world.at(23,start).beam,0)
 })
-test('rain waits for a storm that will outlast it',()=>{
-  const world=createWorld(night)
-  let wet=0
-  for(let t=0;t<30*86400;t+=600){
-    const utc=start+t*1000
-    if(!world.allows(shower,utc))continue
-    wet++
-    for(const u of [0,.5,1])assert(weatherAt(utc/1000+u*shower.duration).storm>.4)
+test('rain only falls from a storm and the ground remembers it',()=>{
+  let rained=0,dry=0,soaked=0,last=wetAt(start/1000)
+  for(let m=0;m<30*1440;m+=2){
+    const t=start/1000+m*60,rain=rainAt(t),wet=wetAt(t)
+    if(rain>.05){rained++;assert(weatherAt(t).storm>.5)}
+    // Two minutes never change it much, so drying has no steps.
+    assert(Math.abs(wet-last)<.45 && last-wet<.06)
+    dry+=wet===0;soaked+=wet>.9;last=wet
   }
-  assert(wet>100,'It should still rain sometimes')
-  assert(world.allows({kind:'meteor'},start))
+  const n=30*720
+  assert(rained/n>.05 && rained/n<.25,'It rains '+rained/n)
+  assert(dry/n>.3 && soaked/n>.04)
+})
+test('wetness does not depend on when the scene was opened',()=>{
+  const t=start/1000+7*3600
+  const fresh=wetAt(t+30)
+  for(let k=0;k<400;k++)wetAt(t-4000+k*10)
+  assert.equal(wetAt(t+30),fresh)
+})
+test('dew keeps night roofs damp and rain follows the wind',()=>{
+  const world=createWorld(night)
+  for(let h=0;h<200;h+=.5){
+    const s=world.at(undefined,start+h*3600e3,h*40)
+    assert(s.air.wet>=.5)
+    assert(s.slant.every(v=>Math.abs(v)<.4))
+  }
+  assert(world.events.every(e=>e.kind!=='shower') && shower)
 })
 test('an event that is not ready is put off, not lost',()=>{
   const timeline=new Timeline({events:[{kind:'shower',start:[1,1],repeat:[50,50],duration:5}]},()=>0)

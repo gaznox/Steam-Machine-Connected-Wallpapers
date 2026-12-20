@@ -77,7 +77,7 @@ async function start(){
     if(started!==undefined && now-last>5000)stop()
     if(started===undefined) {
       started=last=now
-      timeline=new Timeline(pack)
+      timeline=new Timeline(live?{...pack,events:world.events}:pack)
       levels.fill(endpoint?0:1)
       if(!endpoint && pack.offline)levels.splice(0,count,...pack.offline)
       solo.fill(0)
@@ -98,8 +98,9 @@ async function start(){
       }
       if(live && !elapsed)epoch=Date.now()
       const time=elapsed/1000,local=hour?.(time,date),utc=epoch+elapsed
-      render(time,levels,timeline.at(time,levels,live && (e=>world.allows(e,utc))),local,date?.getTime())
-      live?.present(world.at(local,utc),render.patches)
+      const sky=live && world.at(local,utc,time)
+      render(time,levels,timeline.at(time,levels,live && (e=>world.allows(e,utc))),local,date?.getTime(),sky?.air)
+      live?.present(sky,render.patches)
       if(!elapsed)canvas.setAttribute?.("data-rendered","true")
       last=now
     }
