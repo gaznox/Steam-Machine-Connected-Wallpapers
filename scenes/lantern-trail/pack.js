@@ -25,7 +25,7 @@ export const pack={
   events:[
     ...leafEvents,
     {kind:'raft',start:[25,70],duration:28,repeat:[70,190]},
-    {kind:'deer',start:[150,420],duration:46,repeat:[540,1300]},
+    {kind:'deer',start:[150,420],duration:62,repeat:[540,1300]},
     {kind:'owl',start:[15,55],duration:3,repeat:[60,160]},
     {kind:'rain',start:[720,1500],duration:300,repeat:[1200,2600]},
     {kind:'butterfly',start:[95,260],duration:17,repeat:[320,520]}

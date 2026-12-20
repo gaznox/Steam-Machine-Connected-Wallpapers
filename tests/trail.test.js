@@ -159,7 +159,8 @@ test('the owl sleeps by day, wakes at night and never jumps',()=>{
   assert(watching.turn[0]>.5 && other.turn[0]<-.2 && other.turn[1]<watching.turn[1])
 })
 
-import {firefly,moths,deer,visit} from '../scenes/lantern-trail/critters.js'
+import {firefly,moths} from '../scenes/lantern-trail/critters.js'
+import {deer,visit,crest,rustle} from '../scenes/lantern-trail/deer.js'
 test('fireflies wander smoothly, moths need a lit lantern, and the deer leaves as it came',()=>{
   for(let i=0;i<88;i+=3){
     let [a,b]=firefly(i,0),far=0
@@ -180,11 +181,19 @@ test('fireflies wander smoothly, moths need a lit lantern, and the deer leaves a
   assert(seen>300 && seen<3000,seen+'')
   let a=deer(0)
   assert(a.x>620 && deer(visit).x>625,'Starts and ends behind the bush')
+  for(const s of [0,visit])assert(deer(s).y-17>crest(deer(s).x-5),'Hidden by the bush at '+s)
+  let turning=0
   for(let s=1/30;s<visit;s+=1/30){
     const d=deer(s)
-    assert(Math.abs(d.x-a.x)<.5 && Math.abs(d.head-a.head)<.08 && Math.abs(d.turn-a.turn)<.08)
+    assert(Math.abs(d.x-a.x)<.5 && Math.abs(d.y-a.y)<.1 && Math.abs(d.turn-a.turn)<.08,'Jumps at '+s)
+    assert(Math.abs(d.graze-a.graze)<.08 && Math.abs(d.look-a.look)<.09 && d.gone>=a.gone-1e-9,'Jerks at '+s)
+    // It walks round: it never turns on the spot, nor slides without stepping.
+    if(a.turn-d.turn>1e-4){turning+=1/30;assert(d.gone>a.gone,'Spins at '+s)}
+    assert(Math.hypot(d.x-a.x,(d.y-a.y)/.17)<d.gone-a.gone+.02,'Slides at '+s)
     a=d
   }
+  assert(turning>3,'The turn takes its time: '+turning)
+  assert(rustle(7) && !rustle(25) && !rustle(0),'Leaves stir only as it pushes through')
 })
 
 import {attention} from '../scenes/lantern-trail/owl.js'

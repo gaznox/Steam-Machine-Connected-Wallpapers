@@ -84,6 +84,7 @@ export function createWorld(pack){
     // Aircraft and birds keep clear of storms, and birds only cross at first
     // and last light.
     allows({kind},utcMs,hour){
+      if(kind==='deer')return weatherAt(utcMs/1000).storm<.45
       if(kind==='rain')return weatherAt(utcMs/1000).storm>.5
       if(kind!=='aircraft' && kind!=='birds')return true
       if(weatherAt(utcMs/1000).storm>=.4)return false

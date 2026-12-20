@@ -37,7 +37,8 @@ For local shared presence run `npm start` and open http://127.0.0.1:5173/trail/ 
 - The [stream](scenes/lantern-trail/stream.js) runs, breaks below its falls and sometimes carries a leaf away.
 - The [owl](scenes/lantern-trail/owl.js) sleeps by day. At night it looks around, tilts its head and watches leaves fall.
 - Storms come from the same weather as Last Train. Rain rings on the walk, roofs and moss drip, and the boards dry over about an hour.
-- [Fireflies, moths and a deer](scenes/lantern-trail/critters.js). Fireflies light what they pass. Moths only visit lit lanterns. The deer is rare.
+- [Fireflies and moths](scenes/lantern-trail/critters.js). Fireflies light what they pass. Moths only visit lit lanterns.
+- [A deer](scenes/lantern-trail/deer.js), rarely. It is a small solid body, so it can walk round in a curve and look at you.
 
 Each effect has a switch under `sky.effects` in [the scene definition](scenes/lantern-trail/pack.js). Without WebGL2, without a graphics chip, or when index.html is opened from disk, a simpler painted version runs by itself. Use `npm start` to see the live one on a computer. `node tools/hour-check.js trail` plays an hour quickly and fails if memory grows. `bash tools/trail-film.sh` films any moment. [The plan](LANTERN-REALISM.md) records how it was built.
 

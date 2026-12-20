@@ -34,6 +34,7 @@ uniform vec4 damp;               // rain, how wet the walk is, seconds
 uniform vec3 slant;
 uniform vec4 bug[${BUGS}];            // place, brightness, size
 uniform int bugs;
+uniform vec4 stir;               // a bush being pushed through: place, reach, how hard
 uniform vec4 run;                // stream clocks, and whether it runs
 uniform vec4 flow;               // clocks that run from 0 to 1
 out vec4 o;
@@ -89,6 +90,16 @@ void main(){
   vec2 at=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y)*1672./size.x,uv=vec2(at.x/1672.,at.y/(size.y*1672./size.x));
   vec3 paint=textureLod(bare,uv,0.).rgb;
   vec4 m=textureLod(map,uv,0.);
+  if(stir.w>0.){
+    vec2 e=(at-stir.xy)/stir.z;
+    float k=stir.w*exp(-2.5*dot(e,e));
+    if(k>.01){
+      vec2 q=at/26.;
+      vec2 d=vec2(textureLod(field,vec3(q,flow.y*5.),0.).r-textureLod(field,vec3(q+.5,flow.y*5.),0.).r,
+        .6*(textureLod(field,vec3(q,flow.y*5.),0.).g-textureLod(field,vec3(q+.5,flow.y*5.),0.).g));
+      paint=textureLod(bare,uv-5.*k*d/vec2(1672.,941.),0.).rgb;
+    }
+  }
   if(eyes.x>=0. && at.x>226. && at.x<346. && at.y>118. && at.y<224.){
     vec2 from=perched(at);
     paint=textureLod(bare,from/vec2(1672.,941.),0.).rgb;
@@ -286,7 +297,7 @@ export async function createLive(canvas,pack,load,makeCanvas){
     art,info,city,buffer:makeCanvas(1,1),
     sync(){g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4))},
     // Levels and the hour come with the moving layer, from render.js.
-    present({climate,time,air,slant},patches,{levels,hour,utc,cover,wind,leaves,bugs}){
+    present({climate,time,air,slant},patches,{levels,hour,utc,cover,wind,leaves,bugs,rustle}){
       breeze??=[26,17,11].map((distance,i)=>wind({distance,x:700+120*i}))
       sway??=createBreeze(wind)
       const day=smooth((hour-5)/2)*smooth((20-hour)/2),noon=smooth((hour-7.5)/2.5)*smooth((17.6-hour)/2.8)
@@ -336,6 +347,7 @@ export async function createLive(canvas,pack,load,makeCanvas){
       g.uniform4f(at.damp,air.rain,want.drying?Math.max(air.wet,.74-.42*noon):1,time%600,0)
       g.uniform3f(at.slant,...slant)
       const near=want.fireflies?brightest(bugs,BUGS):[]
+      g.uniform4f(at.stir,...rustle||[0,0,1,0])
       g.uniform1i(at.bugs,near.length)
       if(near.length)g.uniform4fv(at.bug,near.flat())
       g.uniform4f(at.run,turn(time/2),turn(time/.625),turn(time*.11),+want.stream)

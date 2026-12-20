@@ -1,4 +1,5 @@
-import {createDeer,drawMoth,firefly,moths,visit} from './critters.js'
+import {drawMoth,firefly,moths} from './critters.js'
+import {createDeer,rustle,visit} from './deer.js'
 import {raft,trip} from './stream.js'
 import {leaf,leafAfloat,leafAt,notice,leafEvents,metres} from './leaves.js'
 import {carried} from './breeze.js'
@@ -37,7 +38,7 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas,wind){
     const night=1-day
     const wet=events.find(a=>a.event.kind==='rain')
     const cover=open?air?.rain||0:wet?showerStrength(wet.p):0
-    if(open)render.flyers={levels,hour,utc,cover,wind,leaves:[],bugs:[]}
+    if(open)render.flyers={levels,hour,utc,cover,wind,leaves:[],bugs:[],rustle:null}
     if(open)g.clearRect(0,0,canvas.width,canvas.height)
     else if(last!==hour || prior!==cover || !t || pack.lamps.some((_,i)=>old[i*8]!==levels[i*8])){
       last=hour
@@ -154,7 +155,7 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas,wind){
         g.globalAlpha=Math.min(1,p*14,(1-p)*9)
         leafAfloat(g,x,y,size,.5*t+2*sin(.7*t),day)
       }
-      if(e.kind==='deer' && drawDeer)drawDeer(g,p*visit,day)
+      if(e.kind==='deer' && drawDeer){drawDeer(g,p*visit,day);render.flyers.rustle=rustle(p*visit)}
       if(e.kind==='butterfly' && day){
         g.globalAlpha*=day*(1-cover)
         g.translate(410+p*510,541+44*sin(p*10)+6*cos(t*4))

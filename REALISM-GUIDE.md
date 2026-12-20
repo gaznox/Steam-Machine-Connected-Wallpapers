@@ -84,7 +84,7 @@ Each of these is working code. Copy the approach before inventing another.
 
 **Small wandering lights.** Let each light the leaves and water around it. That did more for the fireflies than any change to the fireflies.
 
-**Something rare and far off.** `createDeer` in `scenes/lantern-trail/critters.js`: give it a place to come from and go back to, such as behind a bush, so it never has to fade in. Draw it coarsely in the colors of the haze there.
+**Something rare and far off.** `scenes/lantern-trail/deer.js`: give it a place to come from and go back to, such as behind a bush. Build anything that turns as a small solid body (balls along its bones, nearest one wins), never as a flat drawing squeezed sideways. Let it walk round in a curve with its head leading, and light only its outline. Where the painting shows no edge to step out from, bring it out of the shade by degrees and stir the leaves it passes.
 
 **Rain.** Three distances of streaks at different speeds, leaning with the wind a moment late. Rings in puddles, drips that outlast the rain, surfaces that darken in minutes and dry in patches over an hour.
 
@@ -130,6 +130,7 @@ There are 33 ms per frame. Aim for 20 ms or less in total. `npm run speed` measu
 | Works on your server, plain when opened from disk | Browsers do not let a `file://` page read its own pictures. Expected, and the fallback handles it |
 | Moving water looks scribbled | Each spot had its own timing. Vary it slowly across the water, and only sideways in a fall |
 | A small thing blinks out behind another | It was switched by a rule. Let it fade or slip past the edge |
+| An animal looks like paper when it turns | It was a drawing squeezed sideways. Build it solid, as in `deer.js` |
 | The live view works but the painted fallback crashes | They share drawing code. Run `npm run trail:check` after any change there |
 
 ## Looking at it
