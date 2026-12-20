@@ -1,5 +1,21 @@
 # Steam Machine Connected Wallpapers
 
+## Maple Street
+
+[Afternoon to night in 4K](review/maple-street-4k.mp4) · [Four states](review/maple-street.png) · [Window map](review/maple-street-map.png) · [Night close-up](review/maple-street-windows.png)
+
+![Maple Street from afternoon to night](review/maple-street.png)
+
+An autumn neighborhood drawn at a high three-quarter angle. Each of the 64 numbered windows on the [map](review/maple-street-map.png) belongs to one person running a wallpaper. Maple Street uses the presence service's existing 64-position layout, so no server change is needed. Viewers of Last Train and Lantern Trail share the same room and also light a window here. The first eight positions, outlined in pink, are spread across the whole street so a few people already light every corner. Shops, the diner, café, bus, shelter and street lamps are never residents. They stay lit after dark.
+
+The scene follows the local clock. Afternoon shows the [approved drawing](concepts/maple-street-4k.png). Dusk runs from 17:00 to 19:30 with a brief violet hour. Night holds until a dawn from 5:30 to 7:30. Occupied windows keep their painted glow by day and spill warm light onto the facade at night. Empty windows show dark panes.
+
+**Build** with `npm run maple`, then open `dist/Maple Street/index.html`. The offline package lights 34 windows as a demonstration. Install it with `npm run steam -- maple`. For local shared presence run `npm start` and open http://127.0.0.1:5173/maple/ in several windows. A configured `PRESENCE_URL` also produces a separate online package, installed with `npm run steam -- maple-online`.
+
+**Check** with `npm run maple:check`. It installs the package into a temporary Steam directory, runs the bundled script at night, after a wake and by day, and confirms that every window changes visibly. A fully occupied afternoon must match the approved drawing pixel for pixel away from the windows. A presence test connects five Maple Street viewers alongside a Last Train viewer and a Lantern Trail viewer over in-memory WebSockets. `npm run maple:review` recreates the stills, the window map and a silent 20-second time-lapse.
+
+The [authoring step](scenes/maple-street/bake.js) derives every texture from the single 4K drawing: the empty-window day plate, the night exposure with lamp halos, and lit glass for day and night. A pane switches in proportion to how strongly it glows in the drawing, so frames, sills, brick and stone are never repainted. The [scene definition](scenes/maple-street/pack.js) lists the windows in activation order, two spare panes that are always dark, the shop interiors that stay lit and the lamps. An animated version was tried and set aside in [archive/maple-street-live](archive/maple-street-live/README.md). Steam hardware performance and live multiplayer still need verification.
+
 ## The Lantern Trail
 
 [Sunset time-lapse](review/lantern-trail-4k.mp4) · [Four times of day](review/trail.png) · [Download Lantern Trail for Steam](https://github.com/gaznox/Steam-Machine-Connected-Wallpapers/raw/refs/heads/main/downloads/Lantern-Trail-4K.zip)

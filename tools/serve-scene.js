@@ -1,5 +1,6 @@
 import {readFile} from 'node:fs/promises'
 import {pack as trail} from '../scenes/lantern-trail/pack.js'
+import {pack as maple} from '../scenes/maple-street/pack.js'
 
 const files=new Set(['index.html','main.js','city.png','shadows.png','rail.png'])
 const cycleFiles=new Set([...files,'sky.png'])
@@ -7,13 +8,14 @@ for(const phase of ['dawn','day','dusk']){
   for(const layer of ['city','shadows','rail'])cycleFiles.add(phase+layer+'.png')
 }
 const routes=[
+  ['/maple/',maple.name,new Set(['index.html','main.js',...maple.textures.map(t=>t+'.png')]),'maple'],
   ['/trail/',trail.name,new Set(['index.html','main.js',...trail.textures.map(t=>t+'.png')]),'trail'],
   ['/cycle/','Last Train Cycle',cycleFiles,'cycle'],
   ['/','Last Train',files,'build']
 ]
 export async function serveScene(req,res){
   const url=req.url.split('?')[0]
-  if(url==='/cycle' || url==='/trail'){
+  if(url==='/cycle' || url==='/trail' || url==='/maple'){
     res.writeHead(302,{Location:url+'/'}).end()
     return
   }

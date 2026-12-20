@@ -14,4 +14,4 @@ sockets.on('connection',socket=>{
   socket.on("message",(data,binary)=>hub.message(socket,binary?null:data.toString()))
 })
 setInterval(()=>hub.sweep(),1000).unref()
-server.listen(port,'127.0.0.1',()=>console.log('Last Train · http://127.0.0.1:'+port+'/ · Cycle · http://127.0.0.1:'+port+'/cycle/ · Lantern Trail · http://127.0.0.1:'+port+'/trail/'))
+server.listen(port,'127.0.0.1',()=>console.log('Last Train · http://127.0.0.1:'+port+'/ · Cycle · http://127.0.0.1:'+port+'/cycle/ · Lantern Trail · http://127.0.0.1:'+port+'/trail/ · Maple Street · http://127.0.0.1:'+port+'/maple/'))
