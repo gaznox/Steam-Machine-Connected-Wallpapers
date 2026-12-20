@@ -9,7 +9,7 @@ function token(){
 
 // A handshake only lives for this activation. Tick is driven exclusively by
 // visible animation frames. A stalled WebSocket can't stall the artwork.
-export function join(url,size,onState,connect=u=>new WebSocket(u)){
+export function join(url,size,onState,connect=u=>new WebSocket(u),onOffline){
   const id=token()
   let socket,renew=0,retry=0,backoff=1000,expires=0,closed=false
   let time=0,deadline=0
@@ -22,6 +22,7 @@ export function join(url,size,onState,connect=u=>new WebSocket(u)){
     disconnect()
     retry=time+backoff*(.85+Math.random()*.3)
     backoff=Math.min(20000,backoff*2)
+    if(!expires)onOffline?.()
   }
   function send(message){
     try{socket.send(message)}catch{fail()}

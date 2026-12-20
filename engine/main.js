@@ -27,10 +27,11 @@ async function start(){
   const count=pack.anchors.length
   const levels=Array(count).fill(0)
   const solo=Array(count).fill(0)
+  const offline=pack.offline ? [...pack.offline] : Array(count).fill(1)
   let date,sampled
   let targets,frame,started,last,timeline,connection,seen
   function state(counts,self){
-    if(!counts){targets=solo;return}
+    if(!counts){targets=offline;return}
     solo.fill(0)
     solo[self]=1
     if(!seen){
@@ -51,12 +52,13 @@ async function start(){
       if(!endpoint && pack.offline)levels.splice(0,count,...pack.offline)
       solo.fill(0)
       solo[0]=1
-      targets=endpoint?solo:levels
+      const onlineAvailable=typeof navigator==='undefined' || navigator.onLine!==false
+      targets=endpoint?(onlineAvailable?solo:offline):levels
       seen=false
     }
     const elapsed=now-started
     if(!elapsed || now-last>=1000/30-.5){
-      if(endpoint && !connection && elapsed>=warmup)connection=join(endpoint,count,state)
+      if(endpoint && !connection && elapsed>=warmup)connection=join(endpoint,count,state,undefined,()=>{targets=offline})
       connection?.tick(now)
       if(endpoint)fade(levels,targets,Math.min(.25,(now-last)/1000))
       if(hour && (!elapsed || sampled!==Math.floor(elapsed/1000))){
