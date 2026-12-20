@@ -1,5 +1,7 @@
 # Steam Machine Connected Wallpapers
 
+Making a new scene, or bringing an existing one to life? Start with the [realism guide](REALISM-GUIDE.md).
+
 ## Maple Street
 
 [Afternoon to night in 4K](review/maple-street-4k.mp4) · [Four states](review/maple-street.png) · [Window map](review/maple-street-map.png) · [Night close-up](review/maple-street-windows.png)

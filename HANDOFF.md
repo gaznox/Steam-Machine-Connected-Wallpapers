@@ -48,7 +48,7 @@ An online package built with a placeholder `wss://` endpoint embedded the endpoi
 
 ## Last Train realism
 
-[REALISM.md](REALISM.md) lists the phases and their status. Phases 3 to 8 were built in one run and are waiting for review. Each is its own commit.
+[REALISM.md](REALISM.md) lists the phases and their status. All are approved. Each is its own commit.
 
 - Every effect is a function of time, so a frame is the same however it is reached. Each can be switched off under `sky.effects` or by removing its entry in the scene definition.
 - `npm run live:check` compares the live city with the painting under a clear sky, measures the contrast of every resident's window in all weather, and tries hosts without WebGL2 or a graphics chip. `npm run hour:check` plays an hour of the packaged scene and fails if memory grows.

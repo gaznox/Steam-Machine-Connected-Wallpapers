@@ -9,6 +9,9 @@ case "${1:-all}" in hour|all) film live-one-hour.mp4 cycle "${START:-2026-12-24T
 case "${1:-all}" in day|all) film live-one-day.mp4 cycle "${START:-2026-12-24T00:00:00}" 86400 1800 "${WIDTH:-1920}";; esac
 # Ten unbroken minutes exactly as the screensaver would play them.
 if [ "${1:-all}" = watch ]; then WATCH=${WATCH:-7} film ten-minutes.mp4 cycle "${START:-2026-12-24T18:02:00}" 600 18000 "${WIDTH:-1920}"; fi
+# One thing at real speed: clip NAME night|cycle START SECONDS. EVENTS, ROOMS,
+# CROP and FROM are explained in sky-film.js.
+if [ "${1:-all}" = clip ]; then film "$2.mp4" "$3" "$4" "$5" "$(($5*30))" "${WIDTH:-1920}"; fi
 # Close-ups around one spot, night then day. CROP is left,top,width.
 if [ "${1:-all}" = close ]; then
   export CROP=${CROP:-1290,490,220} FROM=${FROM:-104}; WIDTH=${WIDTH:-1280}
