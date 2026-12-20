@@ -5,12 +5,12 @@ import {readFile} from 'node:fs/promises'
 import {localHour} from '../engine/cycle.js'
 
 export const W=3840,H=2160
-export async function openStage({cycle=false,width=W,effects={},scissor}={}){
-  const base=cycle?'dist/Last Train Cycle/':'dist/Last Train/'
-  const pack=JSON.parse(await readFile(cycle?'dist/cycle.json':'dist/layout.json'))
+export async function openStage({cycle=false,trail=false,width=W,effects={},scissor}={}){
+  const base=trail?'dist/Lantern Trail/':cycle?'dist/Last Train Cycle/':'dist/Last Train/'
+  const pack=trail?structuredClone((await import('../scenes/lantern-trail/pack.js')).pack):JSON.parse(await readFile(cycle?'dist/cycle.json':'dist/layout.json'))
   Object.assign(pack.sky.effects,effects)
-  const bundle=(await build({stdin:{contents:`export * from './engine/live.js';export * from './engine/world.js'
-    export * from './engine/scene.js';export {steady,skies,climate} from './engine/climate.js'`,resolveDir:process.cwd()},
+  const bundle=(await build({stdin:{contents:`export * from '${trail?'./scenes/lantern-trail/live.js':'./engine/live.js'}';export * from './engine/world.js'
+    export * from './engine/scene.js'${trail?";export {createRenderer} from './scenes/lantern-trail/render.js'":''};export {steady,skies,climate} from './engine/climate.js'`,resolveDir:process.cwd()},
     bundle:true,format:'iife',globalName:'app',write:false})).outputFiles[0].text
   const browser=await chromium.launch({args:['--use-angle=gl-egl','--enable-gpu','--ignore-gpu-blocklist','--enable-gpu-rasterization']})
   const page=await browser.newPage()
@@ -27,6 +27,7 @@ export async function openStage({cycle=false,width=W,effects={},scissor}={}){
     const make=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c}
     const load=async names=>Object.fromEntries(await Promise.all(names.map(async n=>{
       const image=new Image();image.src='/'+n+'.png';await image.decode();return [n,image]})))
+    const places=pack.lamps?pack.lamps.map(([x,y,w,h])=>[x-w*.35,y-h*.35,x+w*.35,y+h*.35]):pack.anchors
     const art=await load(pack.textures),canvas=make(W,H),world=app.createWorld(pack)
     const began=performance.now()
     const live=await app.createLive(canvas,pack,load,make)
@@ -128,7 +129,7 @@ export async function openStage({cycle=false,width=W,effects={},scissor}={}){
       const look=on=>{
         paint({...q,levels:pack.anchors.map(()=>on)})
         read(0,canvas)
-        return pack.anchors.map(([l,t,r,b])=>{
+        return places.map(([l,t,r,b])=>{
           const s=W/pack.size[0],d=pads[0].getImageData(l*s,t*s,(r-l)*s,(b-t)*s).data
           let n=0
           for(let i=0;i<d.length;i+=4)n+=d[i]
@@ -137,6 +138,15 @@ export async function openStage({cycle=false,width=W,effects={},scissor}={}){
       }
       const on=look(1),off=look(0)
       return on.map((v,i)=>v-off[i])
+    }
+    // How much redder than blue one part of the picture is.
+    window.glowing=([l,t,r,b])=>{
+      const s=W/pack.size[0]
+      read(0,canvas)
+      const d=pads[0].getImageData(l*s,t*s,(r-l)*s,(b-t)*s).data
+      let n=0
+      for(let i=0;i<d.length;i+=4)n+=Math.max(0,d[i]-d[i+2])
+      return 4*n/d.length
     }
     window.speed=(q,n=60)=>{
       const cost=[[],[]]

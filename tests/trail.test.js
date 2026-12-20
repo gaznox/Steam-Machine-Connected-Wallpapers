@@ -67,3 +67,28 @@ test('a solid foreground silhouette cuts off transmitted light',()=>{
   draw(g,17,0,1,1)
   assert(!lit(204))
 })
+
+import {distances} from '../scenes/lantern-trail/depth.js'
+import {loadImage} from '@napi-rs/canvas'
+import {openAt} from '../engine/world.js'
+test('the distance map puts trunks, bridge and glow in order',async()=>{
+  const c=createCanvas(836,470),g=c.getContext('2d')
+  g.drawImage(await loadImage('concepts/lantern-trail-refined.png'),0,0,836,470)
+  const d=distances(g.getImageData(0,0,836,470).data,836,470),at=(x,y)=>d[(y>>1)*836+(x>>1)]
+  const near=at(120,400),big=at(1290,260),middle=at(835,260),glow=at(570,390)
+  assert(near<.12 && near<big && big<middle && middle<glow && glow>.85,[near,big,middle,glow].join())
+  assert(at(1250,900)<at(1250,640),'The walk should run away from the viewer')
+})
+test('wind moves shafts without a jump and clouds cover the sun gradually',()=>{
+  const source=shafts(15,0,1,0)[0]
+  // As wide as the sun blurs them where they first show.
+  const seenAt=(x,w)=>{let n=0;for(let k=-4;k<=4;k++)n+=transmission(source,x+k,[w,w*1.4,w*1.8])/9;return n}
+  for(let x=200;x<1500;x+=3)for(let w=-12;w<12;w++)assert(Math.abs(seenAt(x,w)-seenAt(x,w+.1))<.02)
+  const seen=[]
+  for(let t=0;t<86400;t+=1/2){
+    const v=openAt(1.8e9+t)
+    if(seen.length)assert(Math.abs(v-seen.at(-1))<.08)
+    seen.push(v)
+  }
+  assert(seen.some(v=>v<.05) && seen.some(v=>v>.95))
+})

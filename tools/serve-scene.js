@@ -9,7 +9,7 @@ for(const phase of ['dawn','day','dusk']){
 }
 const routes=[
   ['/maple/',maple.name,new Set(['index.html','main.js',...maple.textures.map(t=>t+'.png')]),'maple'],
-  ['/trail/',trail.name,new Set(['index.html','main.js',...trail.textures.map(t=>t+'.png')]),'trail'],
+  ['/trail/',trail.name,new Set(['index.html','main.js',...[...trail.textures,...trail.sky.textures].map(t=>t+'.png')]),'trail'],
   ['/cycle/','Last Train Cycle',cycleFiles,'cycle'],
   ['/','Last Train',files,'build']
 ]

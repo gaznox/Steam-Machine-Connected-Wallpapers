@@ -1,6 +1,7 @@
 import {createCanvas,loadImage} from '@napi-rs/canvas'
 import {mkdir,writeFile} from 'node:fs/promises'
 import {pack} from '../scenes/lantern-trail/pack.js'
+import {bakeLight,bakeMap} from '../scenes/lantern-trail/bake.js'
 import {packageScene,validateURL} from './package.js'
 const out='dist/'+pack.name
 await mkdir(out,{recursive:true})
@@ -37,6 +38,7 @@ for(let y=0;y<724;y+=2)for(let x=0;x<1672;x+=2){
 }
 fc.putImageData(depth,0,0)
 await writeFile(out+'/canopy.png',await field.encode('png'))
+await bakeMap(source,field,out)
 // Reduce the fixed diagonal bands across the two central trunks. Sample
 // unlit bark above and below in the same column to retain vertical grain.
 const bark=p.slice()
@@ -77,7 +79,7 @@ for(const [x,y,w,h,on] of pack.lamps){
         p[k+2]+=f*(49+.16*a-b)
       }else if(pane){
         const f=clamp((r+a+b-148)/107)
-        q.set([255,153+84*f,72+92*f,255*f*pane],k)
+        q.set([255,140+78*f,58+78*f,255*f*pane],k)
       }
     }
   }
@@ -86,8 +88,8 @@ async function save(name,data){
   g.putImageData(data,0,0)
   await writeFile(out+'/'+name+'.png',await c.encode('png'))
 }
-await save('trail',base)
 await save('lamps',lamps)
+await bakeLight(base,out,W,H)
 for(let k=0;k<p.length;k+=4){
   const r=p[k],a=p[k+1],b=p[k+2],l=.22*r+.48*a+.3*b
   p[k]=4+.13*l+.105*b

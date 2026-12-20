@@ -16,6 +16,17 @@ function nightly({palette,moon}){
   return ()=>({...still,rows})
 }
 
+// A scene that hides the sky only needs to know how light it is outside.
+function outdoors(hour){
+  const day=smooth((hour-5)/2)*smooth((20-hour)/2),dawn=smooth((hour-5)/1.2)*smooth((9-hour)/2)
+  return {phase:[1,1,day,0],light:{from:'dawn',to:'',amount:1-dawn}}
+}
+// How freely the sun or moon shines at this moment, as clouds cross it.
+export function openAt(t){
+  const {cover,storm}=weatherAt(t)
+  return (1-smooth((cover-.22)*1.5+.42*noise(601,t/48)+.2*noise(602,t/17)))*(1-.8*storm)
+}
+
 // Rain falls from the darkest cloud, in waves, for as long as it is overhead.
 export function rainAt(t){
   return smooth((weatherAt(t).storm-.5)/.38)*(.72+.28*noise(521,t/210))
@@ -48,7 +59,7 @@ function mistAt(light,soak,rain){
 }
 
 export function createWorld(pack){
-  const heavens=pack.sky && (pack.cycle?createHeavens(pack.cycle,pack.sky.palette):nightly(pack.sky))
+  const heavens=pack.sky && (!pack.sky.palette?outdoors:pack.cycle?createHeavens(pack.cycle,pack.sky.palette):nightly(pack.sky))
   const wind=createWind(pack.wind),{effects={}}=pack.sky||{}
   // The wind at three distances, for rain far off, midway and close by.
   const depths=[60,25,9].map(distance=>wind({distance}))
@@ -66,13 +77,14 @@ export function createWorld(pack){
         // A drop takes a moment to take up the wind it falls through.
         slant:depths.map(air=>.115*[.2,.7,1.2,1.7].reduce((s,ago)=>s+air(Math.max(0,time-ago)).across/4,0)),
         // Night air leaves dew, so roofs only dry right through by day.
-        air:{rain,wet:Math.max(soak,.5*(1-day)),drip:Math.max(rain,smooth((soak-.5)/.45)),
+        air:{rain,open:openAt(t),wet:Math.max(soak,.5*(1-day)),drip:Math.max(rain,smooth((soak-.5)/.45)),
           murk:Math.min(1,.6*above.haze+.5*rain),
           mist:effects.mist?mistAt(sky.light,soak,rain):0}}
     },
     // Aircraft and birds keep clear of storms, and birds only cross at first
     // and last light.
     allows({kind},utcMs,hour){
+      if(kind==='rain')return weatherAt(utcMs/1000).storm>.5
       if(kind!=='aircraft' && kind!=='birds')return true
       if(weatherAt(utcMs/1000).storm>=.4)return false
       if(kind==='aircraft')return true

@@ -64,6 +64,10 @@ Each of these is working code. Copy the approach before inventing another.
 
 **Sky.** `engine/sky.js` marches through real cloud volume at half size, then paints edges and a few flat tones at full 4K. Thickness decides color: thin edges glow, dense cores go dark, and the sun or moon brightens the rims it shines through.
 
+**Lamps that light things.** `scenes/lantern-trail/live.js`: light falls off across the picture and into it, using a distance map, and takes the color of whatever it lands on. If the painting has a lamp's reflection baked in, cut it out at build time and add it back only while that lamp is lit.
+
+**A distance map from the paint alone.** `scenes/lantern-trail/depth.js`: near things always hold some nearly black paint, and haze lifts even the darkest strokes of far ones. The darkest value nearby, smoothed along the outlines, is a good map of distance.
+
 **The scene answers the sky.** One last GPU pass lays the art over the sky and relights it with a small map, `surface.png`: red is lamps, green is wet shine, blue is distance. Lamps are protected from dimming. Distance decides how much haze covers a thing. Shadows are looked up by distance, so one cloud shadow slides over roofs of any shape.
 
 **Shade has a color.** When the sun is covered, warm walls fall back to cool shade at noon, and to violet at dawn and dusk. A neutral grey there looks like mold.
@@ -130,7 +134,7 @@ Numbers do not tell you whether it is good. Look at every change, at full frame 
 
 Always compare dawn, noon, dusk and night, in clear sky and storm, with the lights full and empty. The worst faults in Last Train only showed at dusk under cloud. Watch ten unbroken minutes before calling a scene finished. Then ask of each thing that moves: did I notice it because it was lovely, or because it was wrong?
 
-`look`, `speed` and the films currently open Last Train and Last Train Cycle. A scene with its own renderer needs a stage with the same `paint` and `shoot` functions. Start from `tools/live-stage.js`.
+`look` and the films take `night`, `cycle` or `trail` as the scene. To add a scene with its own renderer, give it a `live.js` like Lantern Trail's, set `live:true` in its pack, and add it at the top of `tools/live-stage.js`.
 
 ## Checks before a phase is done
 
@@ -147,6 +151,6 @@ Report what was not tested. So far that is always the Steam Machine itself, unti
 | Scene | State | Best next steps |
 | --- | --- | --- |
 | Last Train, Last Train Cycle | Finished to this standard | Steam Machine test |
-| Lantern Trail | Has light shafts, leaves, rain and fireflies, each on its own clock | Share one wind and weather, let lanterns light the path and bark, move branches and ferns, give the owl habits |
+| Lantern Trail | Light and mist are live. Leaves, rain and stream still run on their own clocks | Follow [its plan](LANTERN-REALISM.md) |
 | Maple Street | Deliberately still. An animated version with people and cars was [rejected on viewing](archive/maple-street-live/README.md) | Ask first. Light, weather and wind in the leaves suit it better than traffic |
 | A new scene | – | Choose art with visible depth, one clear light source, something that moves in wind, something that gets wet, and one living thing |

@@ -21,24 +21,36 @@ function glow(g,x,y,w,h,color,strength){
   g.restore()
 }
 const rain={duration:300,wind:.13,layers:[{count:560,speed:268,length:8,alpha:.105},{count:240,speed:384,length:11,alpha:.16}],pools:[[1318,717,115],[1140,873,195],[535,613,54],[710,751,40]]}
-export function createRenderer(canvas,buffer,pack,art){
-  const g=canvas.getContext('2d',{alpha:false}),s=buffer.getContext('2d',{alpha:false})
+export function createRenderer(canvas,buffer,pack,art,makeCanvas,wind){
+  // With the live light only what moves is drawn here, over nothing.
+  const open=!!art.map
+  const g=canvas.getContext('2d',{alpha:open}),s=buffer.getContext('2d',{alpha:open})
   const sx=canvas.width/1672,sy=canvas.height/941
-  const drawBeams=createBeams(canvas,art.canopy)
+  const drawBeams=!open && createBeams(canvas,art.canopy)
   let prior,last,old=[]
   const bugs=pack.anchors.flatMap((a,slot)=>a.kind==='firefly'?[{i:a.index,slot}]:[])
-  return (t,levels,events,hour,utc)=>{
+  return function render(t,levels,events,hour,utc){
     const day=smooth((hour-5)/2)*smooth((20-hour)/2)
     const night=1-day
     const wet=events.find(a=>a.event.kind==='rain')
     const cover=wet?showerStrength(wet.p):0
-    if(last!==hour || prior!==cover || !t || pack.lamps.some((_,i)=>old[i*8]!==levels[i*8])){
+    if(open)render.flyers={levels,hour,utc,cover,wind}
+    if(open)g.clearRect(0,0,canvas.width,canvas.height)
+    else if(last!==hour || prior!==cover || !t || pack.lamps.some((_,i)=>old[i*8]!==levels[i*8])){
       last=hour
       prior=cover
       old=levels.slice()
-      s.drawImage(art.trail,0,0)
+      s.drawImage(art.bare,0,0)
       s.globalAlpha=night
       if(night)s.drawImage(art.night,0,0)
+      // Light mirrored on the boards goes with the lantern it came from.
+      s.globalCompositeOperation='lighter'
+      for(const [n,i] of [4,0].entries()){
+        const w=art.shine.width/2,h=art.shine.height
+        s.globalAlpha=Math.min(1,levels[i*8])*(1-.55*night)
+        s.drawImage(art.shine,n*w,0,w,h,Math.round(pack.mirror[0]*sx),Math.round(pack.mirror[1]*sy),w,h)
+      }
+      s.globalCompositeOperation='source-over'
       s.globalAlpha=1
       s.save()
       s.scale(sx,sy)
@@ -60,7 +72,7 @@ export function createRenderer(canvas,buffer,pack,art){
       }
       s.restore()
     }
-    g.drawImage(buffer,0,0)
+    if(!open)g.drawImage(buffer,0,0)
     g.save()
     g.scale(sx,sy)
     for(const [x,y,w,h] of falls){
@@ -73,7 +85,7 @@ export function createRenderer(canvas,buffer,pack,art){
       }
     }
     // Small fronds at the edge of the foreground. The roots remain fixed.
-    for(const [x,y,d] of [[72,934,1],[1610,927,-1],[153,945,-1]]){
+    if(!open)for(const [x,y,d] of [[72,934,1],[1610,927,-1],[153,945,-1]]){
       const sway=sin(t*.68+x)*2+sin(t*1.24)*.7
       for(let j=0;j<20;j++){
         const f=j/20
@@ -128,8 +140,8 @@ export function createRenderer(canvas,buffer,pack,art){
       }
       g.restore()
     }
-    if(cover)g.fillStyle="rgba(32,46,77,"+cover*.08+")"
-    if(cover)g.fillRect(0,0,1672,941)
+    if(cover && !open)g.fillStyle="rgba(32,46,77,"+cover*.08+")"
+    if(cover && !open)g.fillRect(0,0,1672,941)
     g.restore()
   }
 }

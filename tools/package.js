@@ -30,7 +30,8 @@ ${probe?'output{position:fixed;left:5vw;bottom:7vh;padding:1.4em 1.8em;backgroun
 <body><canvas width="3840" height="2160" aria-label="${title}"></canvas>${probe?'<output>Checking Steam view…</output>':''}</body></html>`)
   await build({absWorkingDir:process.cwd(),entryPoints:[probe?'engine/probe.js':'engine/main.js'],bundle:true,outfile:out+'/main.js',
     // A scene with its own renderer replaces the shared city renderer.
-    plugins:pack.renderer?[{name:'scene-renderer',setup(b){b.onResolve({filter:/^\.\/renderer\.js$/},()=>({path:process.cwd()+'/scenes/'+pack.renderer+'/render.js'}))}}]:[],
+    plugins:pack.renderer?[{name:'scene-renderer',setup(b){b.onResolve({filter:/^\.\/renderer\.js$/},()=>({path:process.cwd()+'/scenes/'+pack.renderer+'/render.js'}))
+      if(pack.live)b.onResolve({filter:/^\.\/live\.js$/},()=>({path:process.cwd()+'/scenes/'+pack.renderer+'/live.js'}))}}]:[],
     define:{SCENE:JSON.stringify(pack),ENDPOINT:JSON.stringify(validateURL(endpoint))}})
   const archive=title.replaceAll(' ','-')+'-4K.zip'
   execFileSync('zip',['-q','-FS',archive,...['index.html','main.js',...files].map(f=>folder+'/'+f)],{cwd:'dist',stdio:'inherit'})

@@ -40,15 +40,16 @@ function crown(gaps,seed){
   return row
 }
 const screens=layers.map(([height,gaps],i)=>[height,crown(gaps,27+i*19)])
-const distance=3100
+export const distance=3100
 // Trace the line from the emitter through each fixed canopy layer.
 // Index each path by its crossing at y=0. A branch in any layer can
 // interrupt it, so light on the ground and in the mist stays connected.
-export function transmission(source,x){
+// Wind moves the crowns, each layer by its own amount.
+export function transmission(source,x,sway=[0,0,0]){
   const slope=source.slope+(x-source.x)/distance
   let value=Math.exp(-(((x-source.x)/510)**2))
-  for(const [height,screen] of screens){
-    const k=x+height*slope+200,i=Math.floor(k)
+  for(const [n,[height,screen]] of screens.entries()){
+    const k=x+height*slope+200+sway[n],i=Math.floor(k)
     if(i<0 || i>=screen.length-1)return 0
     value*=screen[i]+(screen[i+1]-screen[i])*(k-i)
   }

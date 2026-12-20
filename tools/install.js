@@ -26,7 +26,7 @@ export async function install(kind,{root,replace=false,source='dist'}={}){
   const from=join(source,folder)
   const isRandom=kind==='random'
   const scene=kind.startsWith('trail')?trail:kind.startsWith('maple')?maple:null
-  const files=isRandom?['index.html']:scene?['index.html','main.js',...scene.textures.map(t=>t+'.png')]:['index.html','main.js','city.png','shadows.png','rail.png','cut.png','surface.png','roofs.png','plants.png']
+  const files=isRandom?['index.html']:scene?['index.html','main.js',...[...scene.textures,...scene.sky?.textures||[]].map(t=>t+'.png')]:['index.html','main.js','city.png','shadows.png','rail.png','cut.png','surface.png','roofs.png','plants.png']
   if(kind==='cycle' || kind==='cycle-online'){
     files.push('sky.png')
     for(const exposure of ['dawn','day','dusk']){

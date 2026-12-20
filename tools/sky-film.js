@@ -1,5 +1,5 @@
 // Films the live scene and writes JPEG frames to stdout.
-//   node tools/sky-film.js night|cycle START_ISO SECONDS FRAMES WIDTH
+//   node tools/sky-film.js night|cycle|trail START_ISO SECONDS FRAMES WIDTH
 // START is local civil time and drives the weather, lights and moon. With as
 // many seconds as the film lasts it runs at real speed, opening train
 // included. Otherwise the sky is sped up while steam keeps its own pace.
@@ -25,7 +25,7 @@ let seed=+process.env.WATCH
 const chance=()=>(seed=seed*16807%2147483647)/2147483647
 if(seed)for(let i=0;i<9;i++)chance()
 const start=+new Date(iso),real=seconds<=frames/24
-const stage=await openStage({cycle:scene==='cycle',width})
+const stage=await openStage({[scene]:true,width})
 const people=stage.pack.anchors.map(()=>1),seen=new Set()
 for(const [id,,count] of moves)if(!seen.has(id)){seen.add(id);people[id]=count?0:1}
 const world=createWorld(stage.pack),timeline=seed && new Timeline({...stage.pack,events:world.events},chance)
@@ -55,7 +55,7 @@ try{
     }
     for(const [id,at,count] of moves)if(now>=at)people[id]=count
     fade(levels,people,1/30)
-    const bytes=await stage.shoot({utc,label,events,levels:levels.map((l,id)=>shown(id,l)),crop:process.env.CROP?.split(',').map(Number),time:+(process.env.FROM||0)+(real?i/frames*seconds:20+i/30)},'image/jpeg')
+    const bytes=await stage.shoot({utc,label,events,levels:stage.pack.screens?levels.map((l,id)=>shown(id,l)):levels,crop:process.env.CROP?.split(',').map(Number),time:+(process.env.FROM||0)+(real?i/frames*seconds:20+i/30)},'image/jpeg')
     if(!process.stdout.write(bytes))await once(process.stdout,'drain')
   }
   if(log.length)console.error(log.join('\n'))

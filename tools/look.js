@@ -9,7 +9,7 @@ import {openStage} from './live-stage.js'
 const [out,columns,wide,list]=process.argv.slice(2),shots=JSON.parse(list),width=+wide,height=Math.round(width*9/16)
 const sheet=createCanvas(width*columns,height*Math.ceil(shots.length/columns)),c=sheet.getContext('2d')
 for(const scene of new Set(shots.map(s=>s[0]))){
-  const stage=await openStage({cycle:scene==='cycle',width})
+  const stage=await openStage({[scene]:true,width})
   try{
     for(const [i,[name,q]] of shots.entries()){
       if(name!==scene)continue

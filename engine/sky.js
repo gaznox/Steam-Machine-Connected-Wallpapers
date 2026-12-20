@@ -533,7 +533,7 @@ void main(){
 #endif
 `
 
-function compile(g,fragment,flag){
+export function compile(g,fragment,flag){
   if(flag)fragment=fragment.replace('#version 300 es','#version 300 es\n#define '+flag)
   const program=g.createProgram()
   for(const [type,source] of [[g.VERTEX_SHADER,screen],[g.FRAGMENT_SHADER,fragment]]){
@@ -554,7 +554,7 @@ function compile(g,fragment,flag){
   return {program,at}
 }
 
-function buildNoise(g,N=128){
+export function buildNoise(g,N=128){
   const texture=g.createTexture()
   g.bindTexture(g.TEXTURE_3D,texture)
   g.texStorage3D(g.TEXTURE_3D,8,g.RGBA8,N,N,N)
@@ -615,7 +615,7 @@ function shifts({low,rise,age,high,middle}){
 
 // Returns null without WebGL2 on a real graphics chip, so the painted sky can
 // stay. Throws on software drawing, which would take seconds per frame.
-function plain(g,texture,W,H,format){
+export function plain(g,texture,W,H,format){
   g.bindTexture(g.TEXTURE_2D,texture)
   if(format)g.texStorage2D(g.TEXTURE_2D,1,format,W,H)
   for(const [k,v] of [[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],
