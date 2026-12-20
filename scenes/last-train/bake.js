@@ -1,5 +1,7 @@
 import {createCanvas,loadImage} from '@napi-rs/canvas'
 import {writeFile} from 'node:fs/promises'
+import {skyAt} from './surface.js'
+import {bakeSurface,cutSky,skyMask} from './cutout.js'
 
 // Only the authoring pipeline needs to know the layout and palette of this city.
 export async function bake(pack,out,W,H){
@@ -26,6 +28,8 @@ export async function bake(pack,out,W,H){
     return {left,top,width,height,patch:ctx.createImageData(width,height)}
   })
   const pixels=ctx.getImageData(0,0,W,H).data
+  const opening=skyMask(pixels,W,H,W/w,H/h,skyAt)
+  await cutSky(pixels,W,opening,out+'/cut.png')
   const clamp=x=>Math.min(1,Math.max(0,x))
   for(let j=0;j<H;j++) {
     const y=(j+.5)*h/H
@@ -109,6 +113,9 @@ export async function bake(pack,out,W,H){
   }
   rc.putImageData(strip,0,0)
   await writeFile(out+'/rail.png',await rail.encode('png'))
+  // The lighting needs the city as it stands after the first train has gone.
+  ctx.drawImage(rail,l*W/w,t*H/h,(r-l)*W/w,(b-t)*H/h)
+  await bakeSurface(ctx.getImageData(0,0,W,H).data,W,H,W/w,H/h,opening,pack.anchors,out+'/surface.png')
   return ['city','shadows','rail']
 }
 

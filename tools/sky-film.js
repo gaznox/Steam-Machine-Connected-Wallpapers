@@ -1,23 +1,19 @@
-// Time-lapse of the live sky, written to stdout as JPEG frames.
-//   node tools/sky-film.js START_ISO HOURS FRAMES WIDTH [STRIDE]
-// START is local civil time. The same instant drives the weather, the lights
-// and the moon, exactly as the running scene would.
+// Films the live scene and writes JPEG frames to stdout.
+//   node tools/sky-film.js night|cycle START_ISO SECONDS FRAMES WIDTH
+// START is local civil time and drives the weather, lights and moon. With as
+// many seconds as the film lasts it runs at real speed, opening train
+// included. Otherwise the sky is sped up while steam keeps its own pace.
 import {once} from 'node:events'
-import {localHour} from '../engine/cycle.js'
-import {climate} from '../engine/climate.js'
-import {createHeavens} from '../engine/heavens.js'
-import {pack} from '../scenes/last-train-cycle/pack.js'
-import * as palette from '../scenes/last-train-cycle/palette.js'
-import {openStudio} from './sky-studio.js'
+import {openStage} from './live-stage.js'
 
-const [iso,hours,frames,width,stride=1]=process.argv.slice(2).map((v,i)=>i?+v:v)
-const start=+new Date(iso),heavens=createHeavens(pack.cycle,palette)
-const studio=await openStudio({width,height:width*9/16,train:false})
+const [scene,iso,...rest]=process.argv.slice(2),[seconds,frames,width]=rest.map(Number)
+const start=+new Date(iso),real=seconds<=frames/24
+const stage=await openStage({cycle:scene==='cycle',width})
 try{
-  for(let i=0;i<frames;i+=stride){
-    const ms=start+i/frames*hours*3600000,date=new Date(ms)
-    const label=String(date.getHours()).padStart(2,'0')+':'+String(date.getMinutes()).padStart(2,'0')
-    const bytes=await studio.shoot({...heavens(localHour(date),ms),climate:climate(ms/1000)},'image/jpeg',label)
+  for(let i=0;i<frames;i++){
+    const utc=start+i/frames*seconds*1000,date=new Date(utc)
+    const label=real?'':[date.getHours(),date.getMinutes()].map(v=>String(v).padStart(2,'0')).join(':')
+    const bytes=await stage.shoot({utc,label,time:real?i/frames*seconds:20+i/30},'image/jpeg')
     if(!process.stdout.write(bytes))await once(process.stdout,'drain')
   }
-}finally{await studio.close()}
+}finally{await stage.close()}

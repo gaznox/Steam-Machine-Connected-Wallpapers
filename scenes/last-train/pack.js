@@ -1,3 +1,4 @@
+import {night} from './palette.js'
 // Positions in the approved 1672 x 941 drawing. One rectangle includes all
 // panes of an apartment. The fifth number is the reach of reflected light.
 export const pack = {
@@ -28,6 +29,13 @@ export const pack = {
   // Shared breeze. Speed is how fast a gust crosses the city in metres per
   // second. Focal turns a distance in metres into drawing units per metre.
   wind: {seed:1,speed:3.5,center:836,focal:800},
+  // The live sky. Textures here are only loaded when the host can draw it.
+  // This scene stays at night with its moon where it was painted.
+  sky: {
+    textures:['cut','surface'],palette:{night},moon:[1356,140,1,17],
+    // Each part can be turned off alone. With sky off the painting returns.
+    effects:{sky:true,shadows:true,weather:true,reflections:true}
+  },
   motions: [
     // The lip is the last visible row of each plume. Wind, height and
     // apparent size are in drawing units, the density grid in UHD pixels.

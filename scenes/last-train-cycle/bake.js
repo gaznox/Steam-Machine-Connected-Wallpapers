@@ -2,10 +2,10 @@ import {createCanvas,loadImage} from '@napi-rs/canvas'
 import {writeFile} from 'node:fs/promises'
 import {bake as original} from '../last-train/bake.js'
 import {skies} from './palette.js'
+import {clamp,smooth,skyAt,surface} from '../last-train/surface.js'
+import {cutSky,skyMask} from '../last-train/cutout.js'
 
-const clamp=n=>Math.min(1,Math.max(0,n))
 const mix=(a,b,f)=>a+(b-a)*f
-const smooth=n=>{const u=clamp(n);return u*u*(3-2*u)}
 function ramp(stops,y){
   let i=1
   while(i<stops.length-1 && stops[i][0]<y)i++
@@ -17,27 +17,6 @@ function ramp(stops,y){
 // The source sky is brightest near the moon and the city haze. Estimate
 // cloud coverage relative to the local clear sky, keeping the pixel edges.
 const atmosphere=[[0,108],[100,108],[200,114],[280,123],[318,131],[352,143],[389,160],[430,177],[475,195]]
-// The far tower is as bright as the sky around it. [left, top, right, bottom]
-// in drawing units, from the spire down.
-const solid=[[1269.6,293,1272.6,340],[1264.5,334,1275.5,348],[1261.5,340,1280,348],
-  [1254.5,346,1287.5,366],[1243.5,364,1296,398],[1221.5,396,1313.5,475],
-  // The palest rooftops on the horizon, left to right.
-  [1081,450,1090,475],[1090,444,1096,475],[1096,441,1102,475],[1102,438,1121,475],[1121,437,1129,475],
-  [1129,432,1164.5,475],[1136,426.5,1152,475],[1164.5,406.5,1198.5,475],[1198.5,432,1221.5,475],
-  [1203,429,1216,475],[1207,426.5,1213,475],[1313.5,431,1318,475],[1318,434,1322,475],[1322,438,1328,475],
-  [1328,421.5,1393,475],[1333,419.5,1378.5,475],[1343,412.5,1370,475],[1376,412.5,1378.5,475],
-  [1393,450,1398,475],[1398,447,1401,475],[1401,444,1412,475],[1412,450,1415,475],[1415,457,1423,475],
-  [1423,448,1511,475],[1446,437.5,1467,475],[1470,437.5,1494,475],[1511,394.5,1561,475]]
-
-export function skyAt(x,y,b){
-  if(solid.some(([l,t,r,b])=>x>=l && x<r && y>=t && y<b))return 0
-  if(x>1268 && x<1274 && y>292 && y<336)return 1
-  if(x<519 && y>122+x*.105 || y>475)return 0
-  if(x>232 && x<355 && y<110 && y>Math.max(0,(x-323)*.66,(262-x)*.67))return 0
-  const edge=78+smooth((y-240)/118)*38+Math.max(0,y-355)*.5
-  if(x<875 && y>300 && y<451)return smooth((b-edge+16)/16)
-  return smooth((b-edge)/16)
-}
 function clouds(x,y,b,base){
   const d=(x-1356)**2+(y-140)**2
   if(d<26**2)return [0,0]
@@ -69,13 +48,7 @@ function glass(x,y){
   return row>0 && row<97 && columns.some(([l,r])=>x>=l && x<=r)
 }
 function cityColor(p,k,x,y,r,g,b,day,dawn,focus){
-  const near=x<519 || (x>1185 && y>625) || (x>878 && y>915) || (x<880 && y>812)
-  const plant=(x>1200 && y>525 && (y<625 || y<726 && x<1380 || y<868 && x<1305 || y>804 && y<868 && x<1380 && r<140) || x>560 && x<655 && y>740 && y<812 || x<190 && y>460 && y<547)
-  const green=plant && r<160 && (g<120 || r<g*1.18)?smooth((g-b*.76-4)/19)*smooth((g*1.55-r)/25):0
-  const warm=clamp((r-b*.51)/140)
-  const cool=clamp((g-b*.51)/112)
-  const lamp=clamp(Math.max(warm,cool))
-  const depth=smooth((b-72)/118)*(1-lamp*.75)
+  const {near,green,lamp,depth,wet}=surface(x,y,r,g,b)
   const far=near?0:depth
   const bright=clamp((b-17)/91)
   const texture=(r*.36+g*.64-b*.445)*(1-lamp)**3
@@ -93,7 +66,6 @@ function cityColor(p,k,x,y,r,g,b,day,dawn,focus){
   const window=glass(x,y)
   const hit=brick*light*(.54+.84*shade)*(window?.6:1)
   const beam=shade*smooth((b-27)/40)*(1-lamp)*(window?.47:1)
-  const wet=near && (y>888 || y>613 && y<647 || y>810 && y<835)
   const spec=wet?smooth((b-82)/85):0
   const haze=day?[218,235,241]:dawn?[244,189,182]:[246,142,127]
   const bounce=day?[69,78,79]:dawn?[68,51,94]:[76,35,80]
@@ -150,6 +122,7 @@ export async function bakeLighting(pack,out,W,H){
     const areas=key==='shadows'?pack.tiles:[[0,0,image.width,image.height,0,0]]
     const [lx,ty]=pack.events.find(e=>e.kind==='passage').clip
     const mask=key==='city'?ctx.createImageData(W,Math.ceil(475*sy)):null
+    const opening=key==='city'?skyMask(original,W,H,sx,sy,skyAt):null
     for(const variant of Object.keys(skies)){
       const day=variant==='day',dawn=variant==='dawn'
       const focus=dawn?pack.cycle.east:day?1140:pack.cycle.west
@@ -173,6 +146,7 @@ export async function bakeLighting(pack,out,W,H){
         }
       }
       ctx.putImageData(data,0,0)
+      if(opening)await cutSky(p,W,opening,out+'/'+variant+'cut.png')
       const name=variant+key
       names.push(name)
       await writeFile(out+'/'+name+'.png',await canvas.encode('png'))
@@ -183,6 +157,7 @@ export async function bakeLighting(pack,out,W,H){
         p.set(original)
         ctx.putImageData(data,0,0)
         await writeFile(out+'/city.png',await canvas.encode('png'))
+        await cutSky(p,W,opening,out+'/cut.png')
       }
       const sky=createCanvas(W,mask.height)
       sky.getContext('2d').putImageData(mask,0,0)

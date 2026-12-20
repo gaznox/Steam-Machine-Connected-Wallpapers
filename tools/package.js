@@ -16,7 +16,7 @@ export async function packageScene(pack,endpoint='',probe=false){
   const folder=probe?'skyline-check':endpoint?pack.name.toLowerCase().replaceAll(' ','-')+'-online':pack.name
   const out='dist/'+folder
   await mkdir(out,{recursive:true})
-  const files=pack.textures.map(name=>name+'.png')
+  const files=[...new Set([...pack.textures,...pack.sky?.textures||[]])].map(name=>name+'.png')
   if(folder!==pack.name)for(const f of files)await copyFile('dist/'+pack.name+'/'+f,out+'/'+f)
   await writeFile(out+'/index.html',`<!doctype html>
 <html lang="en"><head><meta charset="utf-8">

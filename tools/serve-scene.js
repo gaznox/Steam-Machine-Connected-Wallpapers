@@ -2,10 +2,10 @@ import {readFile} from 'node:fs/promises'
 import {pack as trail} from '../scenes/lantern-trail/pack.js'
 import {pack as maple} from '../scenes/maple-street/pack.js'
 
-const files=new Set(['index.html','main.js','city.png','shadows.png','rail.png'])
+const files=new Set(['index.html','main.js','city.png','shadows.png','rail.png','cut.png','surface.png'])
 const cycleFiles=new Set([...files,'sky.png'])
 for(const phase of ['dawn','day','dusk']){
-  for(const layer of ['city','shadows','rail'])cycleFiles.add(phase+layer+'.png')
+  for(const layer of ['city','shadows','rail','cut'])cycleFiles.add(phase+layer+'.png')
 }
 const routes=[
   ['/maple/',maple.name,new Set(['index.html','main.js',...maple.textures.map(t=>t+'.png')]),'maple'],

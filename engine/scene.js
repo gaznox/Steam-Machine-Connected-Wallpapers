@@ -13,11 +13,13 @@ export class Timeline {
       event, next:range(event.start,rng), start:null
     }))
   }
-  at(time,levels){
+  // Ready says whether conditions suit an event. Otherwise it waits.
+  at(time,levels,ready){
     const active=[]
     for(const cue of this.cues){
       const e=cue.event
       if(time>=cue.next){
+        if(ready && !ready(e)){cue.next=time+30;continue}
         const conflict=this.cues.some(a=>a.start!==null && time-a.start<a.event.duration &&
           (e.excludes?.includes(a.event.kind)||a.event.excludes?.includes(e.kind)))
         // Preserve an upcoming priority event if a long flight would cover it.
@@ -155,16 +157,17 @@ function surface(w,h){
   return out
 }
 
-export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface){
-  const c=canvas.getContext('2d',{alpha:false})
-  const s=buffer.getContext('2d',{alpha:false})
+// With cut-out plates in the art, the sky is left transparent for a live one.
+export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface,wind=createWind(pack.wind)){
+  const open=!!art.cut
+  const c=canvas.getContext('2d',{alpha:open})
+  const s=buffer.getContext('2d',{alpha:open})
   const [w,h]=pack.size
   const sx=canvas.width/w,sy=canvas.height/h
-  const sun=pack.cycle && sunPainter(makeCanvas,art.sky,sx,sy)
-  const drawMoon=pack.cycle?.moon && moonPainter(makeCanvas,art.sky,sx,sy,pack.cycle.moon)
+  const sun=!open && pack.cycle && sunPainter(makeCanvas,art.sky,sx,sy)
+  const drawMoon=!open && pack.cycle?.moon && moonPainter(makeCanvas,art.sky,sx,sy,pack.cycle.moon)
   let light,lastHour,moon,lastSecond
   let previous=[],dirty=[],initial=true
-  const wind=createWind(pack.wind)
   const plumes=pack.motions.filter(m=>m.kind==='vapor').map(m=>createVapor(m,sx,sy,wind))
   const otherMotions=pack.motions.filter(m=>m.kind!=='vapor')
   const train=pack.events.find(e=>e.kind==='passage')
@@ -175,7 +178,12 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface){
     dirty.push([a,d,width,height])
   }
   function exposure(s,prefix,levels,opening){
-    s.drawImage(art[prefix+'city'],0,0)
+    if(open){
+      const cut=art[prefix+'cut'],{width,height}=canvas,rest=height-cut.height
+      s.clearRect(0,0,width,height)
+      s.drawImage(cut,0,0)
+      s.drawImage(art[prefix+'city'],0,cut.height,width,rest,0,cut.height,width,rest)
+    }else s.drawImage(art[prefix+'city'],0,0)
     if(train && !opening){
       const [x,y,r,b]=train.clip
       s.drawImage(art[prefix+'rail'],x*sx,y*sy,(r-x)*sx,(b-y)*sy)
@@ -206,7 +214,7 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface){
     if(pack.cycle && clockMoved){
       const next=lighting(pack.cycle,hour)
       changed=light?.from!==next?.from || light?.to!==next?.to ||
-        light?.amount!==next?.amount || !!next?.sun || !!light?.sun
+        light?.amount!==next?.amount || !!sun && (!!next?.sun || !!light?.sun)
       lastHour=hour
       light=next
     }
@@ -227,12 +235,16 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface){
         s.drawImage(canvas,0,0)
         s.globalAlpha=1
       }
-      if(light?.sun)sun(s,light)
+      if(sun && light?.sun)sun(s,light)
       if(moon)drawMoon(s,moon)
       previous=Array.from(levels)
+      if(open)c.clearRect(0,0,canvas.width,canvas.height)
       c.drawImage(buffer,0,0)
       initial=opening
-    }else for(const rect of dirty)c.drawImage(buffer,...rect,...rect)
+    }else for(const rect of dirty){
+      if(open)c.clearRect(...rect)
+      c.drawImage(buffer,...rect,...rect)
+    }
     dirty=[]
     for(const plume of plumes){
       saveRect(...plume.bounds)

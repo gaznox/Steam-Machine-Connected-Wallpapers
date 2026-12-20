@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import {climate,weatherAt,CELLS,SPAN} from '../engine/climate.js'
 import {createHeavens} from '../engine/heavens.js'
 import {pack} from '../scenes/last-train-cycle/pack.js'
-import * as palette from '../scenes/last-train-cycle/palette.js'
 
 const start=Date.UTC(2026,11,24)/1000
 test('weather never jumps from one second to the next',()=>{
@@ -45,7 +44,7 @@ test('a season holds every kind of sky',()=>{
   for(const share of [clear/n,storm/n,ice/n])assert(share>.05 && share<.45,'share '+share)
 })
 test('light and color move smoothly through a whole day',()=>{
-  const sky=createHeavens(pack.cycle,palette)
+  const sky=createHeavens(pack.cycle,pack.sky.palette)
   const at=m=>sky((m/60)%24,(start+m*60)*1000)
   let last=at(0)
   for(let m=.25;m<1440;m+=.25){

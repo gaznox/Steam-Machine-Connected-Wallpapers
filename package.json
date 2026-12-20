@@ -22,6 +22,7 @@
     "browser": "node tools/browser.js",
     "film": "bash tools/film.sh",
     "steam": "node tools/install.js",
+    "live:check": "node tools/live-check.js",
     "sky:stills": "node tools/sky-stills.js",
     "sky:film": "bash tools/sky-film.sh",
     "rain": "bash tools/rain-film.sh",

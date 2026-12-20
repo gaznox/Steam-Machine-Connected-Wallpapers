@@ -2,10 +2,9 @@ import {civilClock} from './cycle.js'
 import {createRenderer} from './renderer.js'
 import {Timeline,fade,intensity} from './scene.js'
 import {join} from './presence.js'
-const canvas=document.querySelector('canvas')
-const buffer=document.createElement('canvas')
-buffer.width=canvas.width
-buffer.height=canvas.height
+import {createLive} from './live.js'
+import {createWorld} from './world.js'
+let canvas=document.querySelector('canvas')
 const pack=SCENE
 // Different weather each time the screensaver loads.
 if(pack.wind)pack.wind.seed=Math.floor(Math.random()*1e6)
@@ -14,21 +13,52 @@ const steam=location.protocol==='https:' && location.hostname.endsWith('.steamsc
 const endpoint=steam ? ENDPOINT : local ? 'ws://'+location.host+'/presence' : ''
 const warmup=steam?10000:0
 
-async function start(){
+function makeCanvas(w,h){
+  const out=document.createElement('canvas')
+  out.width=w
+  out.height=h
+  return out
+}
+async function load(names){
   const art={}
-  await Promise.all(pack.textures.map(async key=>{
+  await Promise.all(names.map(async key=>{
     const img=new Image()
     img.src=key+'.png'
     await img.decode()
     art[key]=img
   }))
-  const render=createRenderer(canvas,buffer,pack,art)
+  return art
+}
+
+async function start(){
+  const art=await load(pack.textures)
+  const world=createWorld(pack)
+  let live,render,tries=0
+  async function open(){
+    live=undefined
+    try{
+      if(tries++<2)live=await createLive(canvas,pack,load,makeCanvas)
+    }catch(err){
+      console.warn('Using the painted sky',err)
+      renew()
+    }
+    if(live)canvas.addEventListener('webglcontextlost',()=>{render=undefined;renew();open()},{once:true})
+    render=live?createRenderer(live.city,live.buffer,pack,{...art,...live.art},makeCanvas,world.wind):
+      createRenderer(canvas,makeCanvas(canvas.width,canvas.height),pack,art,makeCanvas,world.wind)
+  }
+  // A canvas stays tied to the GPU once it has been used there.
+  function renew(){
+    const next=canvas.cloneNode()
+    canvas.replaceWith(next)
+    canvas=next
+  }
+  await open()
   const hour=pack.cycle ? civilClock() : null
   const count=pack.anchors.length
   const levels=Array(count).fill(0)
   const solo=Array(count).fill(0)
   const offline=pack.offline ? [...pack.offline] : Array(count).fill(1)
-  let date,sampled
+  let date,sampled,epoch
   let targets,frame,started,last,timeline,connection,seen
   function state(counts,self){
     if(!counts){targets=offline;return}
@@ -56,6 +86,7 @@ async function start(){
       targets=endpoint?(onlineAvailable?solo:offline):levels
       seen=false
     }
+    if(!render){last=now;frame=requestAnimationFrame(tick);return}
     const elapsed=now-started
     if(!elapsed || now-last>=1000/30-.5){
       if(endpoint && !connection && elapsed>=warmup)connection=join(endpoint,count,state,undefined,()=>{targets=offline})
@@ -65,7 +96,10 @@ async function start(){
         date=new Date()
         sampled=Math.floor(elapsed/1000)
       }
-      render(elapsed/1000,levels,timeline.at(elapsed/1000,levels),hour?.(elapsed/1000,date),date?.getTime())
+      if(live && !elapsed)epoch=Date.now()
+      const time=elapsed/1000,local=hour?.(time,date),utc=epoch+elapsed
+      render(time,levels,timeline.at(time,levels,live && (e=>world.allows(e,utc))),local,date?.getTime())
+      live?.present(world.at(local,utc))
       if(!elapsed)canvas.setAttribute?.("data-rendered","true")
       last=now
     }

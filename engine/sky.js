@@ -82,11 +82,7 @@ const mat2 TURN_A=mat2(.819,.574,-.574,.819),TURN_B=mat2(.292,.956,-.956,.292),T
 const mat3 LEAN=mat3(0.9105,0.4112,-0.0424,-0.3377,0.799,0.4975,0.2385,-0.4387,0.8664);
 vec3 ray(vec2 at){return normalize(vec3((at.x-view.x)/view.z,(view.y-at.y)/view.z,1.));}
 `
-const marchShader=head+common+`
-uniform vec2 cell;       // drawing units per target pixel
-uniform float rows;
-uniform vec3 light;
-out vec4 o;
+const cloudy=`
 float density(vec3 p,vec4 low,bool fine,float lod){
   float h=(p.y-BASE)/low.z;
   if(h<=0. || h>=1.)return 0.;
@@ -114,6 +110,12 @@ float density(vec3 p,vec4 low,bool fine,float lod){
   }
   return d*(.55+.75*h);
 }
+`
+const marchShader=head+common+cloudy+`
+uniform vec2 cell;       // drawing units per target pixel
+uniform float rows;
+uniform vec3 light;
+out vec4 o;
 void main(){
   vec2 at=vec2(gl_FragCoord.x,rows-gl_FragCoord.y)*cell;
   vec3 r=ray(at);
@@ -153,6 +155,30 @@ void main(){
   o=w>0.?vec4(lit/w,sky/w,T<.015?0.:T,far/w/46.):vec4(0.,0.,1.,1.);
 }`
 
+// Sunlight or moonlight left after the clouds, for every column of the
+// picture and every distance into it. Looking the answer up by distance
+// lets one shadow slide over roofs of any shape.
+const NEAR=.012,REACH=5.3
+const shadeShader=head+common+cloudy+`
+uniform vec2 size;
+uniform float width;
+uniform vec3 light;
+out vec4 o;
+void main(){
+  vec2 uv=gl_FragCoord.xy/size;
+  float away=${NEAR}*exp(uv.y*${REACH});
+  vec2 ground=vec2((uv.x*width-view.x)/view.z,1.)*away;
+  const int N=12;
+  float tau=0.;
+  for(int i=0;i<N;i++){
+    float y=BASE+DEEP*(float(i)+.5)/float(N);
+    vec3 p=vec3(ground+light.xz/light.y*y,y).xzy;
+    vec4 low=weather(p.xz,.25);
+    tau+=density(p,low,false,2.5)*low.y*DEEP/float(N);
+  }
+  o=vec4(exp(-tau*.9),0.,0.,1.);
+}`
+
 const paintShader=head+common+`
 uniform sampler2D clouds;
 uniform vec2 scale;       // target pixels per drawing unit
@@ -164,6 +190,11 @@ uniform vec4 phase;       // lit fraction, side, daylight, blue hour
 uniform vec3 air[${ROWS}],shade[${ROWS}],bright[${ROWS}];
 uniform vec3 sunTint,glowTint;
 uniform float tones;
+#ifdef CITY
+uniform sampler2D city_,surface,shadow,mirror;
+uniform vec3 wanted;      // shadows, weather, reflections
+uniform vec2 beams;       // direct light from the sun and the moon
+#endif
 out vec4 o;
 vec3 row(vec3 t[${ROWS}],float y){
   float f=clamp(y/475.,0.,1.)*float(${ROWS-1});
@@ -200,8 +231,7 @@ float forward(float cosine,float g){
   return (1.-g*g)/pow(1.+g*g-2.*g*cosine,1.5);
 }
 vec3 over(vec3 under,vec3 add){return 1.-(1.-under)*(1.-clamp(add,0.,1.));}
-void main(){
-  vec2 at=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y)/scale;
+vec3 heaven(vec2 at,vec2 uv){
   vec3 r=ray(at);
   vec3 sunRay=ray(sun.xy),moonRay=ray(moon.xy);
   float ds=distance(at,sun.xy),dm=distance(at,moon.xy);
@@ -229,7 +259,7 @@ void main(){
   // Optical depth of the high sheets. Both stay thin.
   float thin=veil*.85+ripples*1.1;
 
-  vec4 v=measure(gl_FragCoord.xy/size);
+  vec4 v=measure(uv);
   // Lobes and curls too small for the volume, placed on the cloud itself so
   // they travel with it. Only their size on screen depends on distance.
   float reach=max(v.w*46.,BASE/max(r.y,.03));
@@ -331,11 +361,58 @@ void main(){
   // Haze and distant rain gather at the horizon.
   float mistiness=city.y*smoothstep(130.,470.,at.y);
   sky=mix(sky,mix(clear,vec3(dot(clear,vec3(.3,.5,.2))),.3*gloom),mistiness*.72);
-  sky*=1.-.16*gloom*(1.-.3*phase.z);
-  o=vec4(sky,1.);
-}`
+  return sky*(1.-.16*gloom*(1.-.3*phase.z));
+}
+#ifndef CITY
+void main(){
+  vec2 uv=gl_FragCoord.xy/size;
+  o=vec4(heaven(vec2(gl_FragCoord.x,size.y-gl_FragCoord.y)/scale,uv),1.);
+}
+#else
+// The painting is the city under a clear sky. Everything here is a change
+// from that, so fair weather leaves it exactly as it was drawn.
+void main(){
+  vec2 uv=gl_FragCoord.xy/size,at=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y)/scale;
+  vec4 c=texelFetch(city_,ivec2(gl_FragCoord.x,size.y-gl_FragCoord.y),0);
+  vec3 behind=c.a<.998?heaven(at,uv):vec3(0.);
+  vec4 m=textureLod(surface,vec2(uv.x,1.-uv.y),0.);
+  vec3 color=c.rgb;
+  float day=phase.z;
+  // Rooms, lamps and the train make their own light and keep it.
+  float lamp=max(m.r*smoothstep(.2,.36,color.r),(1.-day)*smoothstep(.08,.3,color.r-color.b));
+  float open_=1.-lamp;
+  // Direct light stops at the clouds. Pale roofs and edges lose the most.
+  float tone=dot(color,vec3(.3,.5,.2));
+  float lost=(1.-textureLod(shadow,vec2(uv.x,m.b),0.).r)*wanted.x*open_;
+  // Warm masonry is where the sun was painted. Without it the wall falls
+  // back to the same cool tone as the part that was already in shade.
+  float sunny=smoothstep(.04,.22,color.r-color.b)*smoothstep(.5,.64,color.b/max(color.r,.01));
+  vec3 cool=tone*vec3(.93,.98,1.27)*mix(1.,.68,sunny);
+  color=mix(color,cool,sunny*lost*beams.x);
+  float dimmer=lost*(.4+.6*smoothstep(.05,.5,tone));
+  color*=mix(vec3(1.),vec3(.70,.77,.89),dimmer*beams.x*(1.-.6*sunny));
+  color*=mix(vec3(1.),vec3(.74,.79,.86),dimmer*beams.y);
+  // Wet roofs carry whatever the sky has that the painted one did not.
+  vec2 up=vec2(at.x,clamp(2.*view.y-at.y,6.,440.));
+  vec2 look=vec2(uv.x,1.-up.y*scale.y/size.y);
+  vec3 seen=(textureLod(mirror,look,0.).rgb*2.+textureLod(mirror,look+vec2(.0015,.016),0.).rgb
+    +textureLod(mirror,look-vec2(.0015,.016),0.).rgb)*.25;
+  color=clamp(color+(seen-row(air,up.y))*m.g*open_*wanted.z*.55*c.a,0.,1.);
+  // A storm takes the color and then the light. Distance fills with rain.
+  float gloom=city.x*wanted.y,murk=max(0.,city.y-.2)*wanted.y;
+  tone=dot(color,vec3(.3,.5,.2));
+  color=mix(color,tone*vec3(.93,.98,1.1),gloom*.36*open_);
+  color*=1.-gloom*open_*mix(.2,.3,day);
+  vec3 air_=mix(row(air,455.),row(shade,430.),.45);
+  vec3 fog=mix(air_,vec3(dot(air_,vec3(.3,.5,.2)))*vec3(.94,.99,1.08),.35*gloom)*(1.-.16*gloom);
+  color=mix(color,fog*c.a,murk*m.b*m.b*.62*(1.-.7*lamp));
+  o=vec4(behind*(1.-c.a)+color,1.);
+}
+#endif
+`
 
-function compile(g,fragment){
+function compile(g,fragment,flag){
+  if(flag)fragment=fragment.replace('#version 300 es','#version 300 es\n#define '+flag)
   const program=g.createProgram()
   for(const [type,source] of [[g.VERTEX_SHADER,screen],[g.FRAGMENT_SHADER,fragment]]){
     const shader=g.createShader(type)
@@ -414,28 +491,38 @@ function shifts({low,rise,age,high,middle}){
   ].flat().map(v=>v-Math.floor(v)))
 }
 
-// Returns null where the host has no WebGL2, so the painted sky can stay.
-export function createSky(canvas,[w,h]){
-  const g=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,powerPreference:'high-performance'})
+// Returns null without WebGL2 on a real graphics chip, so the painted sky can
+// stay. Throws on software drawing, which would take seconds per frame.
+function plain(g,texture,W,H,format){
+  g.bindTexture(g.TEXTURE_2D,texture)
+  if(format)g.texStorage2D(g.TEXTURE_2D,1,format,W,H)
+  for(const [k,v] of [[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],
+    [g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v)
+  return texture
+}
+// A city can be attached, to be lit and drawn over the sky.
+export function createSky(canvas,[w,h],{effects={}}={}){
+  let g
+  try{g=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,
+    powerPreference:'high-performance',failIfMajorPerformanceCaveat:true})}catch{}
   if(!g)return null
+  const debug=g.getExtension('WEBGL_debug_renderer_info')
+  const info=String(g.getParameter(debug?debug.UNMASKED_RENDERER_WEBGL:g.RENDERER))
+  // Some hosts offer software drawing without admitting it is slow.
+  if(/swiftshader|llvmpipe|softpipe|software|basic render/i.test(info))throw Error('No graphics chip: '+info)
   const float=g.getExtension('EXT_color_buffer_float') || g.getExtension('EXT_color_buffer_half_float')
   const field=buildNoise(g)
   const march=compile(g,marchShader),paint=compile(g,paintShader)
-  const sx=canvas.width/w,sy=canvas.height/h*1
   const W=Math.ceil(canvas.width/2),H=Math.ceil(canvas.height/2)
-  const clouds=g.createTexture()
-  g.bindTexture(g.TEXTURE_2D,clouds)
-  g.texStorage2D(g.TEXTURE_2D,1,float?g.RGBA16F:g.RGBA8,W,H)
-  for(const [k,v] of [[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],
-    [g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v)
-  const target=g.createFramebuffer()
-  g.bindFramebuffer(g.FRAMEBUFFER,target)
-  g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,clouds,0)
-  const ribbon=g.createTexture()
-  g.bindTexture(g.TEXTURE_2D,ribbon)
-  g.texStorage2D(g.TEXTURE_2D,1,g.RGBA16F,CELLS,2)
-  for(const [k,v] of [[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],
-    [g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v)
+  const into=(texture)=>{
+    const target=g.createFramebuffer()
+    g.bindFramebuffer(g.FRAMEBUFFER,target)
+    g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,texture,0)
+    return target
+  }
+  const clouds=plain(g,g.createTexture(),W,H,float?g.RGBA16F:g.RGBA8),target=into(clouds)
+  const ribbon=plain(g,g.createTexture(),CELLS,2,g.RGBA16F)
+  let below
   const view=[836,478,1000]
   function direction(x,y){
     const v=[(x-view[0])/view[2],(view[1]-y)/view[2],1]
@@ -446,7 +533,25 @@ export function createSky(canvas,[w,h]){
     const l=Math.hypot(...v)
     return v.map(n=>n/l)
   }
-  return ({rows,climate:m,sun,moon,phase,sunTint,glowTint,tones=7})=>{
+  // Straight at the light, unlike the softened direction used for shading.
+  // Never so low that a shadow would come from beyond the weather.
+  function aim([x,y]){
+    const v=[(x-view[0])/view[2],Math.max(.12,(view[1]-y)/view[2]),1],l=Math.hypot(...v)
+    return v.map(n=>n/l)
+  }
+  function attach(surface){
+    const bind=unit=>{g.activeTexture(g.TEXTURE0+unit);return plain(g,g.createTexture())}
+    bind(3)
+    bind(4)
+    g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,surface)
+    const size=[[256,64],[Math.ceil(canvas.width/8),Math.ceil(canvas.height/8)]]
+    const [shadow,mirror]=size.map(([W,H],i)=>{
+      g.activeTexture(g.TEXTURE5+i)
+      return into(plain(g,g.createTexture(),W,H,g.RGBA8))
+    })
+    below={shadow,mirror,size,shade:compile(g,shadeShader),join:compile(g,paintShader,'CITY')}
+  }
+  function render({rows,climate:m,sun,moon,phase,sunTint,glowTint,beam=0,tones=7},city){
     const moved=shifts(m)
     const shared=({at})=>{
       g.uniform1i(at.field,0)
@@ -473,27 +578,61 @@ export function createSky(canvas,[w,h]){
     const l=Math.hypot(...dir)
     g.uniform3f(march.at.light,...dir.map(v=>v/l))
     g.drawArrays(g.TRIANGLES,0,3)
-    g.bindFramebuffer(g.FRAMEBUFFER,null)
-    g.viewport(0,0,canvas.width,canvas.height)
-    g.useProgram(paint.program)
-    shared(paint)
-    const {at}=paint
-    g.activeTexture(g.TEXTURE1)
-    g.bindTexture(g.TEXTURE_2D,clouds)
-    g.uniform1i(at.clouds,1)
-    g.uniform2f(at.scale,sx,sy)
-    g.uniform2f(at.size,canvas.width,canvas.height)
-    g.uniform2f(at.city,m.storm,m.haze)
-    g.uniform4f(at.sun,...sun)
-    g.uniform4f(at.moon,...moon)
-    g.uniform4f(at.phase,...phase)
-    g.uniform3f(at.sunTint,...sunTint)
-    g.uniform3f(at.glowTint,...glowTint)
-    g.uniform1f(at.tones,tones)
     const part=o=>Float32Array.from({length:3*ROWS},(_,i)=>rows[9*Math.floor(i/3)+o+i%3])
-    g.uniform3fv(at.air,part(0))
-    g.uniform3fv(at.shade,part(3))
-    g.uniform3fv(at.bright,part(6))
+    const colors=[0,3,6].map(part)
+    const draw=(pass,output,W,H)=>{
+      g.bindFramebuffer(g.FRAMEBUFFER,output)
+      g.viewport(0,0,W,H)
+      g.useProgram(pass.program)
+      shared(pass)
+      const {at}=pass
+      g.uniform1i(at.clouds,1)
+      g.uniform2f(at.scale,W/w,H/h)
+      g.uniform2f(at.size,W,H)
+      g.uniform2f(at.city,m.storm,m.haze)
+      g.uniform4f(at.sun,...sun)
+      g.uniform4f(at.moon,...moon)
+      g.uniform4f(at.phase,...phase)
+      g.uniform3f(at.sunTint,...sunTint)
+      g.uniform3f(at.glowTint,...glowTint)
+      g.uniform1f(at.tones,tones)
+      g.uniform3fv(at.air,colors[0])
+      g.uniform3fv(at.shade,colors[1])
+      g.uniform3fv(at.bright,colors[2])
+    }
+    const flat=()=>{g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,clouds)}
+    flat()
+    if(!city){
+      draw(paint,null,canvas.width,canvas.height)
+      g.drawArrays(g.TRIANGLES,0,3)
+      return
+    }
+    const [[sw,sh],[mw,mh]]=below.size
+    draw(paint,below.mirror,mw,mh)
+    g.drawArrays(g.TRIANGLES,0,3)
+    // The sun hands over to the moon while neither casts a shadow.
+    const {shade,join}=below
+    g.bindFramebuffer(g.FRAMEBUFFER,below.shadow)
+    g.viewport(0,0,sw,sh)
+    g.useProgram(shade.program)
+    shared(shade)
+    g.uniform2f(shade.at.size,sw,sh)
+    g.uniform1f(shade.at.width,w)
+    g.uniform3f(shade.at.light,...aim(day>.5?sun:moon))
+    g.drawArrays(g.TRIANGLES,0,3)
+    draw(join,null,canvas.width,canvas.height)
+    g.activeTexture(g.TEXTURE3)
+    g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true)
+    g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,city)
+    g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false)
+    for(const [i,name] of ['city_','surface','shadow','mirror'].entries())g.uniform1i(join.at[name],3+i)
+    g.uniform3f(join.at.wanted,...['shadows','weather','reflections'].map(k=>effects[k]?1:0))
+    g.uniform2f(join.at.beams,beam,moon[2]*phase[0]*Math.max(0,1-2*day))
     g.drawArrays(g.TRIANGLES,0,3)
   }
+  return Object.assign(render,{
+    attach,info,
+    // Waits for the GPU, for honest timing.
+    sync(){g.bindFramebuffer(g.FRAMEBUFFER,null);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4))}
+  })
 }

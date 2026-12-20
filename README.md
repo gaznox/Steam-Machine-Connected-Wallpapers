@@ -89,13 +89,15 @@ The original drawing is 1672 × 941. We preserve its entire composition by sampl
 
 The five rooftop plumes use [a single moving density field per vent](engine/vapor.js). Each field follows the wind, rolls into smaller eddies and thins with height. A shared [breeze](engine/wind.js) wanders in strength and heading, so plumes lean right most of the time, stand up in lulls and sometimes blow back to the left. Gusts cross the city from near roofs to far ones. Distant plumes climb more slowly and shrug off small eddies. Weather differs each time the screensaver loads. The [background plate](scenes/last-train/clear.png) is sampled only behind the original steam trails. The scene starts with the plumes already flowing.
 
-### Live sky study
+### Live sky
 
-[One hour](review/sky-one-hour-preview.mp4) · [One day](review/sky-one-day-preview.mp4) · [Twenty skies](review/sky/sheet.png)
+[A minute at real speed](review/live-real-speed.mp4) · [One hour in a minute](review/live-one-hour.mp4) · [Twenty skies](review/sky/sheet.png)
 
-A [WebGL sky](engine/sky.js) with volumetric clouds is being prepared for this scene and is not in the packages yet. [Weather](engine/climate.js) is a pattern that blows across the city, so fronts arrive from the horizon instead of fading in. The [sun and moon](engine/heavens.js) light the clouds according to how dense they are. Run `npm run build` and `npm run cycle` first, then `npm run sky:stills` or `npm run sky:film`. Both need the Playwright Chromium and a GPU.
+Last Train and Last Train Cycle draw a [WebGL sky](engine/sky.js) with volumetric clouds behind the city. [Weather](engine/climate.js) is a pattern that blows across the city, so fronts arrive from the horizon instead of fading in. The [sun and moon](engine/heavens.js) light the clouds according to how dense they are. The city answers: cloud shadows cross the roofs, sunlight leaves the walls when the sun is covered, wet roofs reflect the sky, and storms dim everything except lamps and occupied rooms. Every effect reads the same [world](engine/world.js), and each can be switched off under `sky.effects` in the [scene definition](scenes/last-train/pack.js). Weather follows world time, so all viewers share it. It is not a local forecast.
 
-Last Train adds a distant aircraft and occasional five-minute showers with fine rain and rooftop ripples. The first shower is scheduled 12–25 minutes into a session.
+The painted sky returns by itself without WebGL2, without a graphics chip, or when index.html is opened straight from disk. Use `npm start` to preview the live sky on a computer. `npm run live:check` tests both versions in Chromium and needs a GPU. Run both builds first. `npm run sky:stills` and `bash tools/sky-film.sh` recreate the stills and films.
+
+Last Train adds a distant aircraft and occasional five-minute showers with fine rain and rooftop ripples. The first shower is scheduled 12–25 minutes into a session. With the live sky it also waits for a storm overhead.
 
 The [scene definition](scenes/last-train/pack.js) owns the 32 light regions, reflected light, train path, foreground exclusions, events and timing. The [authoring step](scenes/last-train/bake.js) generates an atlas of individual shadow masks. The train uncovers a narrow color-matched rail strip from the quiet study. The sky, facades, scenery and fire escapes remain registered. Small distant lights are decorative. The original light positions constrain this first set of rooms.
 

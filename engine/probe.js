@@ -1,12 +1,15 @@
 // Standalone test entry. It never sends an activation token, even when
 // launched from Preview. Do not include diagnostics in the regular saver.
 import {createRenderer,Timeline} from './scene.js'
-const canvas=document.querySelector('canvas')
+import {createLive} from './live.js'
+import {createWorld} from './world.js'
+let canvas=document.querySelector('canvas')
 const panel=document.querySelector('output')
 const pack=SCENE
 let network=ENDPOINT?'Connecting':'No endpoint configured'
 let fps=0,frames=0,last=0,since=0,visible=0,frame,transition='Opened'
 let assets='Loading', socket
+let sky='Starting',cost=''
 function status(){
   const device=window.devicePixelRatio||1
   const width=Math.round(innerWidth*device),height=Math.round(innerHeight*device)
@@ -16,6 +19,8 @@ function status(){
     'Canvas  '+canvas.width+' × '+canvas.height+'   ·   '+assets,
     'Host    '+location.origin,
     'State   '+transition+'   ·   '+Math.floor(visible/1000)+' s visible',
+    'Sky     '+sky,
+    ...cost?['Frame   '+cost]:[],
     'Socket  '+network,
     'No windows assigned'
   ].join('\n')
@@ -44,16 +49,37 @@ addEventListener('pagehide',()=>{cancelAnimationFrame(frame);socket?.close()})
 async function start(){
   status()
   probe()
-  const art={}, buffer=document.createElement('canvas')
-  buffer.width=canvas.width
-  buffer.height=canvas.height
-  await Promise.all(pack.textures.map(async name=>{
-    const image=new Image()
-    image.src=name+'.png'
-    await image.decode()
-    art[name]=image
-  }))
-  const render=createRenderer(canvas,buffer,pack,art)
+  const makeCanvas=(w,h)=>{
+    const out=document.createElement('canvas')
+    out.width=w
+    out.height=h
+    return out
+  }
+  const load=async names=>{
+    const art={}
+    await Promise.all(names.map(async name=>{
+      const image=new Image()
+      image.src=name+'.png'
+      await image.decode()
+      art[name]=image
+    }))
+    return art
+  }
+  const art=await load(pack.textures),world=createWorld(pack)
+  let live,began=performance.now()
+  try{
+    live=await createLive(canvas,pack,load,makeCanvas)
+    sky=live?'Live   ·   ready in '+Math.round(performance.now()-began)+' ms   ·   '+live.info:'Painted   ·   no WebGL2 graphics here'
+  }catch(err){
+    sky='Painted   ·   '+String(err.message||err).slice(0,60)
+    const next=canvas.cloneNode()
+    canvas.replaceWith(next)
+    canvas=next
+  }
+  if(live)canvas.addEventListener('webglcontextlost',()=>{sky='Lost the GPU after '+Math.floor(visible/1000)+' s';status()})
+  const render=live?createRenderer(live.city,live.buffer,pack,{...art,...live.art},makeCanvas,world.wind):
+    createRenderer(canvas,makeCanvas(canvas.width,canvas.height),pack,art,makeCanvas,world.wind)
+  const times=[]
   const timeline=new Timeline(pack)
   const levels=pack.anchors.map(()=>1)
   assets='Loaded'
@@ -61,8 +87,19 @@ async function start(){
     if(!document.hidden && now-last>=1000/30-.5){
       visible+=last?Math.min(250,now-last):0
       last=now
+      const a=performance.now()
       render(visible/1000,levels,timeline.at(visible/1000,levels))
+      const b=performance.now()
+      live?.present(world.at(0,Date.now()))
       frames++
+      // Wait for the GPU on a few frames each second to see its real cost.
+      if(live && frames%6===0){
+        live.sync()
+        times.push([b-a,performance.now()-b])
+        if(times.length>40)times.shift()
+        const middle=i=>times.map(v=>v[i]).sort((a,b)=>a-b)[times.length>>1].toFixed(1)
+        cost=middle(0)+' ms city   ·   '+middle(1)+' ms sky and light'
+      }
       if(!since || now-since>=1000){
         fps=since?Math.round(1000*frames/(now-since)):0
         frames=0
