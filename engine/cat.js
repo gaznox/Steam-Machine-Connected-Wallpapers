@@ -35,7 +35,7 @@ export const eye=[1302,579]
 
 // One chance per slot of time, starting somewhere inside it. Returns how far
 // along the action is, or null, and the dice it was given.
-function chance(seed,time,slot,odds,least,most){
+export function chance(seed,time,slot,odds,least,most){
   const n=floor(time/slot),dice=roll(seed,n)
   // Rolls bunch around the middle, so even them out.
   const even=abs(dice*57.31%1)
@@ -44,7 +44,7 @@ function chance(seed,time,slot,odds,least,most){
   const t=time-n*slot-start
   return t>0 && t<length?{t,length,dice:dice*17.3%1,u:t/length}:null
 }
-const hold=(a,ease)=>smooth(a.t/ease)*smooth((a.length-a.t)/ease)
+export const hold=(a,ease)=>smooth(a.t/ease)*smooth((a.length-a.t)/ease)
 
 // Train is where the middle of a passing one is, or null, and watch how
 // closely it is being followed, 0 to 1.

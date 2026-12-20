@@ -37,13 +37,13 @@ try{
     const label=real?'':[date.getHours(),date.getMinutes()].map(v=>String(v).padStart(2,'0')).join(':')
     const now=real?i/frames*seconds:i/30
     const events=cues.flatMap(({kind,at,dice})=>{
-      const p=(now-at)/stage.pack.events.find(e=>e.kind===kind).duration
+      const p=(now-at)/(([name,nth])=>stage.pack.events.filter(e=>e.kind===name)[+nth||0])(kind.split('#')).duration
       return p>=0 && p<1?[[kind,p,dice]]:[]
     })
     if(seed){
       const local=localHour(date)
       for(const a of timeline.at(now,levels,e=>world.allows(e,utc,local))){
-        events.push([a.event.kind,a.p,a.dice,a.event.panes?.indexOf(a.pane)])
+        events.push([a.event.kind+'#'+stage.pack.events.filter(e=>e.kind===a.event.kind).findIndex(e=>JSON.stringify(e)===JSON.stringify(a.event)),a.p,a.dice,a.event.panes?.indexOf(a.pane)])
         if(a.p*a.event.duration<1/30)log.push(now.toFixed(1)+' '+a.event.kind)
       }
       if(now>visit){

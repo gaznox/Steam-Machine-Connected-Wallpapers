@@ -35,10 +35,11 @@ export async function openStage({cycle=false,trail=false,width=W,effects={},scis
     const flat=make(width,width*9/16),f=flat.getContext('2d')
     f.imageSmoothingQuality='high'
     // What is wanted: elapsed seconds, instant, local hour, occupancy, and
-    // optionally a fixed sky and running events as [kind, progress].
+    // optionally a fixed sky and running events as [kind, progress]. The
+    // third leaf event is leaf#2.
     window.paint=({time=20,utc,hour,levels,sky,seed=1,events=[],air,detail})=>{
       const on=levels?pack.anchors.map((_,i)=>levels[i]??0):pack.anchors.map(()=>1)
-      const running=events.map(([kind,p,dice=.1,pane])=>{const event=pack.events.find(e=>e.kind===kind);return {event,p,dice,pane:event.panes?.[pane||0]}})
+      const running=events.map(([kind,p,dice=.1,pane])=>{const [name,nth]=kind.split('#'),event=pack.events.filter(e=>e.kind===name)[+nth||0];return {event,p,dice,pane:event.panes?.[pane||0]}})
       const state=world.at(hour,utc,time)
       // A fixed sky leaves the painted, wet roofs unless told otherwise.
       if(sky){

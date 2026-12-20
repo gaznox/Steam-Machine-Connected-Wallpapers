@@ -1,5 +1,5 @@
 import {raft,trip} from './stream.js'
-import {leaf,leafAfloat,leafEvents,metres} from './leaves.js'
+import {leaf,leafAfloat,leafAt,notice,leafEvents,metres} from './leaves.js'
 import {carried} from './breeze.js'
 import {createBeams} from './beams.js'
 import {blink} from './presence.js'
@@ -37,7 +37,7 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas,wind){
     const night=1-day
     const wet=events.find(a=>a.event.kind==='rain')
     const cover=wet?showerStrength(wet.p):0
-    if(open)render.flyers={levels,hour,utc,cover,wind}
+    if(open)render.flyers={levels,hour,utc,cover,wind,leaf:null}
     if(open)g.clearRect(0,0,canvas.width,canvas.height)
     else if(last!==hour || prior!==cover || !t || pack.lamps.some((_,i)=>old[i*8]!==levels[i*8])){
       last=hour
@@ -121,21 +121,25 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas,wind){
       if(e.kind==='rain'){shower(g,rain,p,pack.size,levels);continue}
       g.save()
       g.globalAlpha=sin(PI*p)
-      if(e.kind==='owl'){
-        const open=smooth(p*10)*smooth((1-p)*10)
-        for(const x of [267,292]){
+      if(e.kind==='owl' && !open){
+        const lids=smooth(p*10)*smooth((1-p)*10)
+        for(const [x,y] of [[286.5,157],[309,160]]){
           g.fillStyle='#3e251f'
           g.beginPath()
-          g.ellipse(x,158,6,6*open,0,0,2*PI)
+          g.ellipse(x,y,6,6*lids,0,0,2*PI)
           g.fill()
           g.fillStyle='#f5d2a2'
-          g.fillRect(x-2,156,2,2)
+          g.fillRect(x-3,y-3,2,2)
         }
       }
       if(e.kind==='leaf'){
         // It goes wherever the wind has been blowing since it let go.
         const went=airs.has(e.seed)?carried(airs.get(e.seed),t-p*e.duration,t):p*e.duration*.8
-        leaf(g,e,p,t,day,went*e.size*.55)
+        const carry=went*e.size*.55
+        leaf(g,e,p,t,day,carry)
+        // The owl follows whichever falls closest to it.
+        const place=leafAt(e,p,t,carry),near=smooth(notice(e,p,place))
+        if(open && near>(render.flyers.leaf?.near||0))render.flyers.leaf={x:place[0],y:place[1],near}
       }
       if(e.kind==='raft'){
         const [x,y]=raft(p*trip),size=4+5*smooth((y-575)/250)

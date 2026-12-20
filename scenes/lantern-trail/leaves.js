@@ -56,14 +56,24 @@ function shape(g,palette,bright,day){
 // How far away a leaf this size is falling.
 export const metres=size=>170/size
 // Drift is how far the wind has carried it, in drawing units.
-export function leaf(g,e,p,t,day,drift_=0){
+export function leafAt(e,p,t,carry=0){
   const {x,y,size,floor,seed}=e
   const age=p*e.duration
   const phase=seed+age*(2.35+.54*cos(seed))
   const drift=1.6*size*(sin(phase*.67)-sin(seed*.67))
   const breeze=size*(sin(.83*t+seed)+.45*sin(phase))*sin(PI*p)
-  const px=x+drift+breeze+drift_
+  const px=x+drift+breeze+carry
   const py=y+(floor-y)*p+size*.65*sin(phase*1.4)*sin(PI*p)
+  return [px,py,phase]
+}
+// How closely the owl would follow a leaf here, from 0 to 1.
+export function notice(e,p,[x,y]){
+  if(e.size<9)return 0
+  const near=Math.hypot(x-296,(y-158)*.8)
+  return near<330?Math.min(1,(330-near)/90,p*7,(1-p)*5):0
+}
+export function leaf(g,e,p,t,day,carry=0){
+  const {size,seed}=e,[px,py,phase]=leafAt(e,p,t,carry)
   const roll=sin(phase+.45*sin(phase*.57))
   const alpha=Math.min(1,p*13,(1-p)*9)
   g.save()

@@ -137,3 +137,24 @@ test('a leaf rides the stream without a jump and stays in it',()=>{
   }
   assert(feet.every(([x,y])=>x>reach[0] && x<reach[2] && y<reach[3]))
 })
+
+import {owl} from '../scenes/lantern-trail/owl.js'
+test('the owl sleeps by day, wakes at night and never jumps',()=>{
+  assert(Object.values(owl(5,0)).flat().every(v=>Math.abs(v)<1e-9),'Opens as painted')
+  const mean=night=>{let s=0;for(let t=10;t<610;t+=.5)s+=owl(5,t,{night}).eyes[0]/1200;return s}
+  assert(mean(0)<.1 && mean(1)>.8,mean(0)+' '+mean(1))
+  for(const night of [0,1])for(const rain of [0,1]){
+    let a=owl(5,0,{night,rain})
+    for(let t=1/30;t<400;t+=1/30){
+      const b=owl(5,t,{night,rain})
+      for(const k of ['turn','body'])b[k].forEach((v,i)=>{
+        // The shake of a ruffle is meant to be quick.
+        assert(Math.abs(v-a[k][i])<(i===3?1.2:.36),k+i+' at '+t)
+        assert(Math.abs(v)<1.7)
+      })
+      a=b
+    }
+  }
+  const watching=owl(5,60,{night:1,leaf:{x:420,y:260,near:1}}),other=owl(5,60,{night:1,leaf:{x:240,y:60,near:1}})
+  assert(watching.turn[0]>.5 && other.turn[0]<-.2 && other.turn[1]<watching.turn[1])
+})

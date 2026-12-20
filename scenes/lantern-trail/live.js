@@ -6,6 +6,7 @@ import {noise} from '../../engine/wind.js'
 import {lunarPhase} from '../../engine/moon.js'
 import {COLUMNS,ROWS,createBreeze} from './breeze.js'
 import {feet,reach} from './stream.js'
+import {owl} from './owl.js'
 import {distance,shafts,transmission} from './beams.js'
 
 const COUNT=12
@@ -26,6 +27,8 @@ uniform vec4 drift;              // where the mist has got to
 uniform vec2 corner;             // of the mirrored part
 uniform vec4 wanted;             // lanterns, shafts, mist, wind
 uniform vec3 gust[${COLUMNS*ROWS.length}];          // lean, shake and bob, by place and distance
+uniform vec4 turn,body;          // of the owl: yaw, nod, tilt, shake; breath, puff, lean
+uniform vec2 eyes;
 uniform vec4 run;                // stream clocks, and whether it runs
 uniform vec4 flow;               // clocks that run from 0 to 1
 out vec4 o;
@@ -40,6 +43,35 @@ vec3 blows(float x,float metres){
   int i=int(u)+${COLUMNS}*int(v),j=min(i+${COLUMNS},${COLUMNS*(ROWS.length-1)}+int(u));
   return mix(mix(gust[i],gust[i+1],f),mix(gust[j],gust[j+1],f),h);
 }
+// Where a spot on the owl was before it moved. Its outline barely changes
+// when it turns its head, so the face slides round inside it.
+vec2 perched(vec2 at){
+  vec2 h=at-vec2(294.,157.);
+  float r=length(h/vec2(33.,27.)),skull=1.-smoothstep(1.,1.5,r),dome=pow(max(0.,1.-r*r),.8);
+  vec2 d=dome*vec2(turn.x*10.5,turn.y*6.);
+  d+=skull*(turn.z*.23*vec2(-h.y,h.x)+vec2(turn.w*1.3,-.45*body.x-1.2*body.y));
+  vec2 b=at-vec2(281.,197.);
+  float chest=(1.-smoothstep(.7,1.3,length(b/vec2(46.,36.))))*(1.-smoothstep(210.,221.,at.y));
+  d.x+=chest*(b.x/40.*(.8*body.x+3.4*body.y)+turn.w*1.1*sin(at.y*.35));
+  d.y-=chest*(1.-skull)*(.35*body.x+.8*body.y);
+  d.x+=body.z*clamp((220.-at.y)/70.,0.,1.)*(1.-smoothstep(1.,1.35,length((at-vec2(284.,180.))/vec2(52.,50.))));
+  return at-d;
+}
+// One eye: nearly black, with a brown rim and a glint. Drawn to the same
+// coarse grid as the rest of the bird.
+vec3 eye(vec3 paint,vec2 p,vec2 c,float r,float slope,float open_){
+  if(open_<.06)return paint;
+  vec2 q=floor(p)+.5-c;
+  q.y-=slope*q.x*(1.-open_);
+  float tall=max(1.2,r*open_),edge=length(q/vec2(r,tall));
+  if(edge>1.28)return paint;
+  vec3 ring=vec3(.16,.09,.09),iris=vec3(.27,.14,.09),deep=vec3(.055,.03,.045);
+  vec3 made=edge>1.?mix(ring,paint,.35):edge>.80?iris:deep;
+  vec2 g=q-vec2(turn.x*1.2-r*.34,-r*.36);
+  if(open_>.45 && abs(g.x)<1.05 && abs(g.y)<1.05)made=vec3(1.,.93,.86);
+  if(open_>.7 && length(q-vec2(r*.36,r*.42))<.9)made=vec3(.42,.28,.24);
+  return made;
+}
 // Water carried along for a while, then started over. Two of these half a
 // turn apart hide each other's start.
 vec3 slid(vec2 at,vec2 way,float phase,vec3 paint){
@@ -51,6 +83,13 @@ void main(){
   vec2 at=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y)*1672./size.x,uv=vec2(at.x/1672.,at.y/(size.y*1672./size.x));
   vec3 paint=textureLod(bare,uv,0.).rgb;
   vec4 m=textureLod(map,uv,0.);
+  if(eyes.x>=0. && at.x>226. && at.x<346. && at.y>118. && at.y<224.){
+    vec2 from=perched(at);
+    paint=textureLod(bare,from/vec2(1672.,941.),0.).rgb;
+    m=mix(m,textureLod(map,from/vec2(1672.,941.),0.),.9);
+    paint=eye(paint,from,vec2(286.5,156.5),6.6,.28,eyes.x);
+    paint=eye(paint,from,vec2(309.,159.5),5.8,-.2,eyes.y);
+  }
   // Leaves move over what is behind them, and nothing else does.
   vec4 tie=textureLod(loose,uv,0.);
   if(tie.g>.004 && wanted.w>0.){
@@ -210,7 +249,7 @@ export async function createLive(canvas,pack,load,makeCanvas){
     art,info,city,buffer:makeCanvas(1,1),
     sync(){g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4))},
     // Levels and the hour come with the moving layer, from render.js.
-    present({climate,time,air},patches,{levels,hour,utc,cover,wind}){
+    present({climate,time,air},patches,{levels,hour,utc,cover,wind,leaf}){
       breeze??=[26,17,11].map((distance,i)=>wind({distance,x:700+120*i}))
       sway??=createBreeze(wind)
       const day=smooth((hour-5)/2)*smooth((20-hour)/2),noon=smooth((hour-7.5)/2.5)*smooth((17.6-hour)/2.8)
@@ -252,6 +291,10 @@ export async function createLive(canvas,pack,load,makeCanvas){
       g.uniform4f(at.drift,turn(utc/1000*.0021),turn(utc/1000*.0037),turn(utc/1000/310),0)
       g.uniform4f(at.wanted,+want.lanterns,+want.shafts,+want.mist,+want.wind)
       g.uniform3fv(at.gust,sway(time))
+      const bird=owl(pack.wind.seed+900,time,{night:1-day,rain:air.rain,leaf})
+      g.uniform4f(at.turn,...bird.turn)
+      g.uniform4f(at.body,...bird.body)
+      g.uniform2f(at.eyes,...want.owl?bird.eyes:[-1,-1])
       g.uniform4f(at.run,turn(time/2),turn(time/.625),turn(time*.11),+want.stream)
       g.uniform4f(at.flow,turn(time*.061),turn(time*.17),turn(time*.035),turn(time*.021))
       g.drawArrays(g.TRIANGLES,0,3)
