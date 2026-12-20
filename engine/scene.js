@@ -2,6 +2,7 @@ import {lighting,sunPainter} from './cycle.js'
 import {moonPosition,moonPainter} from './moon.js'
 import {shower,aircraft} from './weather.js'
 import {createVapor} from './vapor.js'
+import {createMarks,offsetAt,plan,rock,sparks,tailLamps,trainGleam,createTrainLight} from './train.js'
 import {createSway} from './sway.js'
 import {createWind} from './wind.js'
 const range=([lo,hi],rng)=>lo+(hi-lo)*rng()
@@ -28,6 +29,7 @@ export class Timeline {
           a.next<time+e.duration)
         if(conflict || reserved){cue.next=time+15;continue}
         cue.start=time
+        cue.dice=this.rng()
         cue.next=time+e.duration+range(e.repeat,this.rng)
         if(e.panes){
           const eligible=e.panes.filter(p=>levels[p.anchor]>.9)
@@ -36,7 +38,7 @@ export class Timeline {
       }
       if(e.panes && (!cue.pane || levels[cue.pane.anchor]<.9)) cue.start=null
       if(cue.start!==null && time-cue.start<e.duration)
-        active.push({event:e,p:(time-cue.start)/e.duration,pane:cue.pane})
+        active.push({event:e,p:(time-cue.start)/e.duration,pane:cue.pane,dice:cue.dice})
     }
     return active
   }
@@ -55,6 +57,7 @@ export function fade(levels,counts,dt){
   }
 }
 
+const smoothly=u=>{const v=Math.min(1,Math.max(0,u));return v*v*(3-2*v)}
 function glow(ctx,x,y,r,rgb,k){
   const gradient=ctx.createRadialGradient(x,y,0,x,y,r)
   gradient.addColorStop(0,'rgba('+rgb+','+k+')')
@@ -83,7 +86,7 @@ function ambient(c,m,t,levels){
   }
 }
 
-function passing(c,art,e,offset,w,h,light){
+function passing(c,art,e,offset,w,h,light,pass){
   const [x,y,r,b]=e.clip
   c.save()
   c.beginPath()
@@ -96,24 +99,34 @@ function passing(c,art,e,offset,w,h,light){
   c.beginPath()
   for(const [dx,dy,a,b] of e.gaps)c.rect(x+dx,y+dy,a,b)
   c.clip()
-  c.translate(offset,0)
+  c.translate(offset,pass.bob)
   c.beginPath()
   for(const [px,py] of e.path)c.lineTo(px,py)
   c.closePath()
   c.clip()
-  c.drawImage(art[(light?.from||'')+'city'],0,0,w,h)
+  // Lights blend in by the hour. The rear face is kept under the rail strip.
+  const body=prefix=>{
+    c.drawImage(art[prefix+'city'],0,0,w,h)
+    if(!pass.away)return
+    const [l,t,right,bottom]=e.rear
+    c.drawImage(art[prefix+'rail'],0,b-y,right-l,bottom-t,l,t,right-l,bottom-t)
+  }
+  body(light?.from||'')
   if(light?.amount){
     c.globalAlpha=light.amount
-    c.drawImage(art[light.to+'city'],0,0,w,h)
+    body(light.to)
     c.globalAlpha=1
   }
   const [tx,ty]=e.tail
-  c.fillStyle='#ec8c79'
-  c.fillRect(tx,ty,3,2)
-  glow(c,tx,ty,6,'255,85,46',.35)
+  if(pass.away)tailLamps(c,e)
+  else{
+    c.fillStyle='#ec8c79'
+    c.fillRect(tx,ty,3,2)
+    glow(c,tx,ty,6,'255,85,46',.35)
+  }
   c.restore()
   const [lx,ly]=e.light
-  if(lx+offset>x && lx+offset<r)glow(c,lx+offset,ly,18,'255,167,73',.19)
+  if(!pass.away && lx+offset>x && lx+offset<r)glow(c,lx+offset,ly,18,'255,167,73',.19)
 }
 
 function perform(c,{event:e,p,pane}){
@@ -149,6 +162,7 @@ function perform(c,{event:e,p,pane}){
   }
 }
 
+const still={murk:0,rain:0,wet:1}
 // Keep the stationary exposure in a separate buffer. At rest only the
 // small moving rectangles are restored each tick, even on a 4K screen.
 function surface(w,h){
@@ -173,6 +187,8 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface,wind=cr
   const sway=pack.plants && art.plants && createSway(pack.plants,art,wind,sx,sy,makeCanvas)
   const otherMotions=pack.motions.filter(m=>m.kind!=='vapor')
   const train=pack.events.find(e=>e.kind==='passage')
+  const trainLight=train && createTrainLight(train,pack.size,makeCanvas)
+  const marks=open && train && art.surface && createMarks(train,art.surface,sx,sy,makeCanvas)
   function saveRect(x,y,r,b){
     const a=Math.max(0,Math.floor(x*sx)),d=Math.max(0,Math.floor(y*sy))
     const width=Math.min(canvas.width,Math.ceil(r*sx))-a
@@ -188,7 +204,7 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface,wind=cr
     }else s.drawImage(art[prefix+'city'],0,0)
     if(train && !opening){
       const [x,y,r,b]=train.clip
-      s.drawImage(art[prefix+'rail'],x*sx,y*sy,(r-x)*sx,(b-y)*sy)
+      s.drawImage(art[prefix+'rail'],0,0,r-x,b-y,x*sx,y*sy,(r-x)*sx,(b-y)*sy)
     }
     for(const [i,[u,v,a,b,x,y]] of pack.tiles.entries()){
       if(levels[i]>=1){
@@ -208,7 +224,8 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface,wind=cr
     }
     s.globalAlpha=1
   }
-  function render(time,levels,events=[],hour,utcMs){
+  // Air is what the weather is doing to everything outdoors.
+  function render(time,levels,events=[],hour,utcMs,air=still){
     const opening=time===0
     let changed=false
     if(drawMoon && utcMs===undefined)utcMs=Date.now()
@@ -257,16 +274,26 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface,wind=cr
       saveRect(...plume.bounds)
       plume.draw(c,time,light,pack.cycle?.steam)
     }
+    if(marks)marks.place(null)
     if(opening)return
     c.save()
     c.scale(sx,sy)
     const run=events.find(a=>a.event===train)
     // The reference shows the first train already halfway across.
     if(train && (time<train.opening || run)){
-      const dx=run ? train.from+(train.to-train.from)*run.p : time*train.to/train.opening
-      const [l,t,r,b]=train.clip
-      saveRect(l-20,t-20,r+20,b+20)
-      passing(c,art,train,Math.round(dx*sx)/sx,w,h,light)
+      const pass=run ? plan(run.dice) : {away:false,spark:null,seed:3}
+      const dx=run ? offsetAt(train,run.p,pass.away) : time*train.to/train.opening
+      const [l,t,r,b]=train.clip,offset=Math.round(dx*sx)/sx
+      pass.bob=Math.round(rock(dx,pass.seed)*smoothly(run?1:time/3)*sy)/sy
+      saveRect(l-20,t-50,r+20,b+28)
+      // The light comes into the gap before the train and leaves after it.
+      const shine=smoothly(run?Math.min(run.p,1-run.p)*12:Math.min(1,time/2,(train.opening-time)/1.5))
+      trainLight(c,buffer,offset,pass,{murk:air.murk,day:light?.daylight||0},shine)
+      passing(c,art,train,offset,w,h,light,pass)
+      if(marks)marks.place(offset)
+      if(run)sparks(c,train,offset,run.p,pass)
+      for(const [x,y,span] of train.gleams)saveRect(x-2,y-2,x+span+14,y+14)
+      trainGleam(c,train,offset,time,air.wet,light?.daylight||0)
     }
     for(const m of otherMotions){
       saveRect(m.x-22,m.y-(m.h||0)-20,m.x+(m.dx||m.span||0)+30,m.y+21)
@@ -300,6 +327,6 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface,wind=cr
     c.restore()
   }
   // Pieces of the lighting map that move with the picture.
-  render.patches=sway?.patches||[]
+  render.patches=[...sway?.patches||[],...marks?[marks]:[]]
   return render
 }

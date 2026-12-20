@@ -34,9 +34,9 @@ test('random events respect cooldowns, cancel in empty rooms and do not alter oc
   assert(!kinds(105).includes('shadow'))
   assert(kinds(240).includes('meteor'))
   assert(kinds(300).includes('passage'))
-  assert(!kinds(315).includes('passage'))
+  assert(!kinds(316).includes('passage'))
   assert(!kinds(612).includes('passage'))
-  assert(kinds(614).includes('passage'))
+  assert(kinds(616).includes('passage'))
   assert(levels.every(n=>n===0))
 })
 

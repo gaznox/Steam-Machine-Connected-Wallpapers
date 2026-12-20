@@ -78,7 +78,7 @@ function beside(alpha,w,h,q,least){
 }
 // Spread the surroundings smoothly across the hole. With a twin patch from
 // elsewhere, its detail is kept and only the difference is spread.
-function fill(p,w,h,open,twin){
+export function fill(p,w,h,open,twin){
   const out=Float32Array.from(p),mean=[0,0,0]
   if(twin)for(let i=0;i<out.length;i++)out[i]-=twin[i]
   let n=0

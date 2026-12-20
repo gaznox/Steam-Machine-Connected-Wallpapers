@@ -1,7 +1,7 @@
 import {createCanvas,loadImage} from '@napi-rs/canvas'
 import {writeFile} from 'node:fs/promises'
 import {skyAt} from './surface.js'
-import {bakePlants} from './plants.js'
+import {bakePlants,fill} from './plants.js'
 import {bakeSurface,cutSky,skyMask} from './cutout.js'
 
 // Only the authoring pipeline needs to know the layout and palette of this city.
@@ -101,7 +101,8 @@ export async function bake(pack,out,W,H){
   // Only the disoccluded strip behind the vehicle comes from the second study.
   const passage=pack.events.find(e=>e.kind==='passage')
   const [l,t,r,b]=passage.clip
-  const rail=createCanvas(r-l,b-t), rc=rail.getContext('2d')
+  const [bl,bt,br,bb]=passage.rear
+  const rail=createCanvas(r-l,b-t+bb-bt), rc=rail.getContext('2d')
   rc.drawImage(quiet,-l,-t)
   const strip=rc.getImageData(0,0,r-l,b-t)
   for(let i=0;i<strip.data.length;i+=4){
@@ -110,12 +111,26 @@ export async function bake(pack,out,W,H){
     strip.data[i+2]*=.817
     const x=i/4%rail.width, y=Math.floor(i/4/rail.width)
     const edge=16.8-5.9*x/300
-    strip.data[i+3]=255*clamp(Math.min((y-edge+2)/2,(rail.height-y)/4,(337-x)/20))
+    strip.data[i+3]=255*clamp(Math.min((y-edge+2)/2,(b-t-y)/4,(337-x)/20))
   }
+  rc.clearRect(0,0,rail.width,rail.height)
   rc.putImageData(strip,0,0)
+  // Under it, the front of the train with its headlights painted out. Going
+  // the other way, this is the back.
+  const face=createCanvas(br-bl,bb-bt),fc=face.getContext('2d')
+  fc.drawImage(source,-bl,-bt)
+  const patch=fc.getImageData(0,0,br-bl,bb-bt),off=new Uint8Array((br-bl)*(bb-bt)).fill(1)
+  for(const [x0,y0,x1,y1] of passage.dark)for(let y=y0;y<y1;y++)off.fill(0,(y-bt)*(br-bl)+x0-bl,(y-bt)*(br-bl)+x1-bl)
+  const plain=fill(patch.data,br-bl,bb-bt,off)
+  const across=br-bl,hidden=i=>!off[i] || !off[i-1] || !off[i+1] || !off[i-across] || !off[i+across]
+  for(let i=0;i<off.length;i++){
+    if(!off[i])for(let k=0;k<3;k++)patch.data[4*i+k]=plain[4*i+k]
+    if(!hidden(i))patch.data[4*i+3]=0
+  }
+  rc.putImageData(patch,0,b-t)
   await writeFile(out+'/rail.png',await rail.encode('png'))
   // The lighting needs the city as it stands after the first train has gone.
-  ctx.drawImage(rail,l*W/w,t*H/h,(r-l)*W/w,(b-t)*H/h)
+  ctx.drawImage(rail,0,0,r-l,b-t,l*W/w,t*H/h,(r-l)*W/w,(b-t)*H/h)
   const plants=await bakePlants(pack,pixels,out,W,H)
   pack.plants.clean(ctx)
   delete pack.plants.clean

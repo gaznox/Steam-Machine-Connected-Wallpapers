@@ -37,7 +37,7 @@ export async function openStage({cycle=false,width=W,effects={},scissor}={}){
     // optionally a fixed sky and running events as [kind, progress].
     window.paint=({time=20,utc,hour,levels,sky,seed=1,events=[]})=>{
       const on=levels?pack.anchors.map((_,i)=>levels[i]??0):pack.anchors.map(()=>1)
-      const running=events.map(([kind,p])=>({event:pack.events.find(e=>e.kind===kind),p}))
+      const running=events.map(([kind,p,dice=.1,pane])=>{const event=pack.events.find(e=>e.kind===kind);return {event,p,dice,pane:event.panes?.[pane||0]}})
       draw(time,on,running,pack.cycle?hour:undefined,pack.cycle?utc:undefined)
       const state=world.at(hour,utc)
       if(sky)state.climate=app.steady(typeof sky==='string'?app.skies[sky]:sky,seed)

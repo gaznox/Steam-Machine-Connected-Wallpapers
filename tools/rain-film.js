@@ -9,7 +9,7 @@ const pack=JSON.parse(await readFile('dist/layout.json'))
 const art={}
 for(const k of pack.textures)art[k]=await loadImage('dist/'+pack.name+'/'+k+'.png')
 const canvas=createCanvas(3840,2160)
-const render=createRenderer(canvas,createCanvas(3840,2160),pack,art)
+const render=createRenderer(canvas,createCanvas(3840,2160),pack,art,createCanvas)
 const room=new Room()
 const target=room.tiers.get(32)
 const arrive=(time)=>room.enter(crypto.randomUUID(),32,()=>{},time)

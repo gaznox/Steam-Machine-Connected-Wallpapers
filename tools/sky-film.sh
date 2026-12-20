@@ -10,8 +10,8 @@ case "${1:-all}" in day|all) film live-one-day.mp4 cycle "${START:-2026-12-24T00
 # Close-ups around one spot, night then day. CROP is left,top,width.
 if [ "${1:-all}" = close ]; then
   export CROP=${CROP:-1290,490,220} FROM=${FROM:-104}; WIDTH=${WIDTH:-1280}
-  film part-1.mp4 night 2026-12-24T22:20:00 30 900 "$WIDTH"
-  film part-2.mp4 cycle 2026-12-20T12:40:00 20 600 "$WIDTH"
+  film part-1.mp4 night "${NIGHT:-2026-12-24T22:20:00}" 30 900 "$WIDTH"
+  film part-2.mp4 cycle "${DAY:-2026-12-20T12:40:00}" 20 600 "$WIDTH"
   printf "file part-1.mp4\nfile part-2.mp4\n" > review/parts.txt
   ffmpeg -hide_banner -loglevel error -y -f concat -i review/parts.txt -c copy -movflags +faststart "review/${2:-close}.mp4"
   rm review/part-1.mp4 review/part-2.mp4 review/parts.txt

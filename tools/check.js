@@ -7,7 +7,7 @@ const art={}
 for(const k of ['city','rail','shadows'])art[k]=await loadImage('dist/'+pack.name+'/'+k+'.png')
 await mkdir('review',{recursive:true})
 const canvas=createCanvas(3840,2160)
-const render=createRenderer(canvas,createCanvas(3840,2160),pack,art)
+const render=createRenderer(canvas,createCanvas(3840,2160),pack,art,createCanvas)
 const c=canvas.getContext('2d')
 const levels=Array(pack.anchors.length).fill(1)
 render(0,levels)
