@@ -6,15 +6,15 @@ import {homedir} from 'node:os'
 import {join,resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 
-const names=new Map([['trail','Lantern Trail'],['trail-online','lantern-trail-online'],['art','Last Train'],['check','skyline-check'],['online','last-train-online'],
-  ['cycle','Last Train Cycle'],['cycle-online','last-train-cycle-online']])
+const names=new Map([['trail','Lantern Trail'],['trail-online','Lantern Trail Online'],['art','Last Train'],['check','skyline-check'],['online','Last Train Online'],
+  ['cycle','Last Train Cycle'],['cycle-online','Last Train Cycle Online'],['random','Random Online']])
 async function exists(file){
   try{await access(file);return true}catch(e){if(e.code==='ENOENT')return false;throw e}
 }
 
 export async function install(kind,{root,replace=false,source='dist'}={}){
   const folder=names.get(kind)
-  if(!folder)throw Error('Choose trail, trail-online, art, check, online, cycle or cycle-online')
+  if(!folder)throw Error('Choose trail, trail-online, art, check, online, cycle, cycle-online or random')
   const roots=root?[resolve(root)]:[
     '.steam/root','.local/share/Steam','.var/app/com.valvesoftware.Steam/.local/share/Steam'
   ].map(p=>join(homedir(),p))
@@ -22,7 +22,8 @@ export async function install(kind,{root,replace=false,source='dist'}={}){
   for(const path of roots)if(await exists(join(path,'steamui','screensavers'))){steam=path;break}
   if(!steam)throw Error('Could not find Steam. Set STEAM_ROOT to a Steam directory with steamui/screensavers.')
   const from=join(source,folder)
-  const files=kind.startsWith('trail')?['index.html','main.js',...trail.textures.map(t=>t+'.png')]:['index.html','main.js','city.png','shadows.png','rail.png']
+  const isRandom=kind==='random'
+  const files=isRandom?['index.html']:kind.startsWith('trail')?['index.html','main.js',...trail.textures.map(t=>t+'.png')]:['index.html','main.js','city.png','shadows.png','rail.png']
   if(kind==='cycle' || kind==='cycle-online'){
     files.push('sky.png')
     for(const exposure of ['dawn','day','dusk']){
@@ -40,7 +41,8 @@ export async function install(kind,{root,replace=false,source='dist'}={}){
   const temp=await mkdtemp(join(overrides,'.skyline-install-'))
   let backup
   try{
-    for(const file of files)await cp(join(from,file),join(temp,file))
+    if(isRandom)await cp(from,temp,{recursive:true})
+    else for(const file of files)await cp(join(from,file),join(temp,file))
     if(update){
       const dir=await mkdtemp(join(overrides,'skyline-backup-'))
       await rename(dest,join(dir,folder))

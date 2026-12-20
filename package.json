@@ -7,6 +7,7 @@
     "build": "node tools/build.js",
     "cycle": "node tools/build-cycle.js",
     "trail": "node tools/build-trail.js",
+    "random": "node tools/build-random.js",
     "trail:check": "node tools/trail-check.js && node --test tests/trail.test.js tests/reconnect.test.js",
     "trail:review": "bash tools/trail-review.sh",
     "cycle:review": "bash tools/cycle-review.sh",
