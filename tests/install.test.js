@@ -17,7 +17,7 @@ test('install targets the override folder, preserves prior versions and ignores 
   for(const file of ['index.html','main.js','city.png','shadows.png','rail.png'])
     await writeFile(join(source,'Last Train',file),'first')
   const {dest}=await install('art',{root,source})
-  assert.equal(dest,join(root,'config/uioverrides/screensavers/Last Train'))
+  assert.equal(dest,join(root,'config/uioverrides/screensavers/last-train'))
   await assert.rejects(install('art',{root,source}),/Existing installation/)
   await writeFile(join(source,'Last Train/main.js'),'second')
   const {backup}=await install('art',{root,source,replace:true})

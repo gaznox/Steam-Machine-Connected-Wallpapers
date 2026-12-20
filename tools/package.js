@@ -13,7 +13,7 @@ export function validateURL(value){
 
 export async function packageScene(pack,endpoint='',probe=false){
   const title=pack.name+(probe?' Check':endpoint?' Online':'')
-  const folder=probe?'skyline-check':title
+  const folder=probe?'skyline-check':endpoint?pack.name.toLowerCase().replaceAll(' ','-')+'-online':pack.name
   const out='dist/'+folder
   await mkdir(out,{recursive:true})
   const files=pack.textures.map(name=>name+'.png')

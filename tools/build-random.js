@@ -3,12 +3,12 @@ import {execFileSync} from 'node:child_process'
 import {join} from 'node:path'
 
 const SCENES=[
-  'Last Train Online',
-  'Last Train Cycle Online',
-  'Lantern Trail Online'
+  'last-train-online',
+  'last-train-cycle-online',
+  'lantern-trail-online'
 ]
 
-const FOLDER='Random Online'
+const FOLDER='random-online'
 const ARCHIVE='Random-Online-4K.zip'
 
 async function exists(file){
@@ -51,7 +51,7 @@ html,body{margin:0;background:#060819;overflow:hidden;cursor:none;height:100vh}
   }
   const pick=pool[idx];
   try{localStorage.setItem('smcw:last-random',pick)}catch{}
-  location.replace('./'+encodeURIComponent(pick)+'/index.html');
+  location.replace('./'+pick+'/index.html');
 })();
 </script>
 </head><body></body></html>`

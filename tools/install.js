@@ -1,13 +1,14 @@
 import {pack as trail} from '../scenes/lantern-trail/pack.js'
 // Install a built package without changing Steam preferences or touching
 // Valve's bundled screensavers. Updates preserve the last installed folder.
-import {access,cp,lstat,mkdir,mkdtemp,rename,rm} from 'node:fs/promises'
+import {access,chmod,cp,lstat,mkdir,mkdtemp,rename,rm} from 'node:fs/promises'
 import {homedir} from 'node:os'
 import {join,resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 
-const names=new Map([['trail','Lantern Trail'],['trail-online','Lantern Trail Online'],['art','Last Train'],['check','skyline-check'],['online','Last Train Online'],
-  ['cycle','Last Train Cycle'],['cycle-online','Last Train Cycle Online'],['random','Random Online']])
+const names=new Map([['trail','Lantern Trail'],['trail-online','lantern-trail-online'],['art','Last Train'],['check','skyline-check'],['online','last-train-online'],
+  ['cycle','Last Train Cycle'],['cycle-online','last-train-cycle-online'],['random','random-online']])
+const steamFolders=new Map([['art','last-train'],['cycle','last-train-cycle'],['trail','lantern-trail']])
 async function exists(file){
   try{await access(file);return true}catch(e){if(e.code==='ENOENT')return false;throw e}
 }
@@ -33,7 +34,8 @@ export async function install(kind,{root,replace=false,source='dist'}={}){
   for(const file of files)if(!(await exists(join(from,file))))throw Error('Build '+folder+' first')
   const overrides=join(steam,'config','uioverrides')
   const parent=join(overrides,'screensavers')
-  const dest=join(parent,folder)
+  const destFolder=steamFolders.get(kind)||folder
+  const dest=join(parent,destFolder)
   const update=await exists(dest)
   if(update && (!replace || !(await lstat(dest)).isDirectory()))
     throw Error('Existing installation at '+dest+'. Use --replace to keep a backup and install the new folder.')
@@ -43,10 +45,11 @@ export async function install(kind,{root,replace=false,source='dist'}={}){
   try{
     if(isRandom)await cp(from,temp,{recursive:true})
     else for(const file of files)await cp(join(from,file),join(temp,file))
+    await chmod(temp,0o755)
     if(update){
       const dir=await mkdtemp(join(overrides,'skyline-backup-'))
-      await rename(dest,join(dir,folder))
-      backup=join(dir,folder)
+      await rename(dest,join(dir,destFolder))
+      backup=join(dir,destFolder)
     }
     await rename(temp,dest)
   }catch(e){
