@@ -78,7 +78,7 @@ async function start(){
     if(started!==undefined && now-last>5000)stop()
     if(started===undefined) {
       started=last=now
-      timeline=new Timeline(live?{...pack,events:world.events}:pack)
+      timeline=new Timeline({...pack,events:live?world.events:pack.events.filter(e=>e.kind!=='birds')})
       levels.fill(endpoint?0:1)
       if(!endpoint && pack.offline)levels.splice(0,count,...pack.offline)
       solo.fill(0)
@@ -102,8 +102,8 @@ async function start(){
       const sky=live && world.at(local,utc,time)
       // Scenes with homes let each light come on in its own way.
       if(pack.screens)for(let i=0;i<count;i++)glow[i]=shown(i,levels[i])
-      render(time,pack.screens?glow:levels,timeline.at(time,levels,live && (e=>world.allows(e,utc))),local,date?.getTime(),sky?.air)
-      live?.present(sky,render.patches)
+      render(time,pack.screens?glow:levels,timeline.at(time,levels,live && (e=>world.allows(e,utc,local))),local,date?.getTime(),sky?.air)
+      live?.present(sky,render.patches,render.flyers)
       if(!elapsed)canvas.setAttribute?.("data-rendered","true")
       last=now
     }

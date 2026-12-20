@@ -1,9 +1,10 @@
 import {lighting,sunPainter} from './cycle.js'
 import {moonPosition,moonPainter} from './moon.js'
-import {shower,aircraft,drips} from './weather.js'
+import {shower,aircraft,drips,planeAt} from './weather.js'
 import {createVapor} from './vapor.js'
 import {createMarks,offsetAt,plan,rock,sparks,tailLamps,trainGleam,createTrainLight} from './train.js'
 import {eye,pose,shift} from './cat.js'
+import {car,drawCar,flock} from './street.js'
 import {screens} from './rooms.js'
 import {createSway} from './sway.js'
 import {createWind} from './wind.js'
@@ -68,7 +69,7 @@ function glow(ctx,x,y,r,rgb,k){
   ctx.fillRect(x-r,y-r,2*r,2*r)
 }
 
-function ambient(c,m,t,levels){
+function ambient(c,m,t,levels,shine=1){
   const {x,y,period}=m, phase=t/period
   switch(m.kind){
     case 'beacon': {
@@ -81,7 +82,7 @@ function ambient(c,m,t,levels){
     case 'glint':
       for(let j=0;j<6;j++){
         const f=phase*(1+j*.08)+j*1.62
-        const a=(levels[m.anchor]??1)*.35*Math.pow(Math.sin(f),6)
+        const a=(levels[m.anchor]??1)*.35*shine*Math.pow(Math.sin(f),6)
         c.fillStyle=m.anchor===undefined?'rgba(144,184,252,'+a+')':'rgba(255,211,127,'+a+')'
         c.fillRect(x+Math.floor(m.span*((j*.38)%1)+4*Math.sin(f)),y+(j%3)*3,5+j,1.5)
       }
@@ -188,6 +189,8 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface,wind=cr
   const plumes=pack.motions.filter(m=>m.kind==='vapor').map(m=>createVapor(m,sx,sy,wind))
   const sway=pack.plants && art.plants && createSway(pack.plants,art,wind,sx,sy,makeCanvas,pack.wind?.seed)
   const otherMotions=pack.motions.filter(m=>m.kind!=='vapor')
+  // A breeze over standing water is what makes it glitter.
+  const ripple=otherMotions.map(m=>m.kind==='glint' && pack.wind?wind({x:m.x,distance:10}):null)
   const train=pack.events.find(e=>e.kind==='passage')
   const trainLight=train && createTrainLight(train,pack.size,makeCanvas)
   const marks=open && train && art.surface && createMarks(train,art.surface,sx,sy,makeCanvas)
@@ -285,6 +288,7 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface,wind=cr
       plume.draw(c,time,light,pack.cycle?.steam)
     }
     if(marks)marks.place(null)
+    render.flyers=undefined
     if(opening)return
     c.save()
     c.scale(sx,sy)
@@ -310,12 +314,34 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface,wind=cr
       c.fillRect(x-.6,y-d,1.2,d)
     }
     if(pack.screens)screens(c,pack.screens,levels,pack.wind.seed,time,light?.daylight||0,saveRect)
-    for(const m of otherMotions){
-      saveRect(m.x-22,m.y-(m.h||0)-20,m.x+(m.dx||m.span||0)+30,m.y+21)
-      ambient(c,m,time,levels)
+    if(pack.street && open){
+      const passing=car(pack.wind.seed,time,hour)
+      if(passing){
+        for(const arch of pack.street.arches)saveRect(Math.min(...arch.map(p=>p[0])),Math.min(...arch.map(p=>p[1])),
+          Math.max(...arch.map(p=>p[0])),Math.max(...arch.map(p=>p[1])))
+        drawCar(c,pack.street,passing,light?.daylight||0,air.murk)
+      }
     }
+    for(const [n,m] of otherMotions.entries()){
+      saveRect(m.x-22,m.y-(m.h||0)-20,m.x+(m.dx||m.span||0)+30,m.y+21)
+      const gust=ripple[n]?.(time).strength
+      ambient(c,m,time,levels,gust===undefined || !open?1:Math.min(1.5,.35+.65*gust)*smoothly((air.wet-.15)/.4))
+    }
+    if(open)render.flyers={}
     for(const a of events){
       const e=a.event
+      // With a live sky these belong to it, so clouds can pass in front.
+      if(open && e.kind==='aircraft'){render.flyers.plane=planeAt(e,a.p);continue}
+      if(open && e.kind==='meteor'){
+        const u=Math.min(1.2,1.3*a.p)
+        render.flyers.meteor=[e.from[0]+(e.to[0]-e.from[0])*u,e.from[1]+(e.to[1]-e.from[1])*u,
+          (e.from[0]-e.to[0])*.3,(e.from[1]-e.to[1])*.3,.9*Math.sin(Math.PI*a.p)*(1-(light?.daylight||0))]
+        continue
+      }
+      if(e.kind==='birds'){
+        if(open)render.flyers.birds=flock(a.dice,a.p,e.duration)
+        continue
+      }
       if(e.kind==='passage' || e.kind==='shower')continue
       if(e.kind==='aircraft'){
         const x=e.from[0]+a.p*(e.to[0]-e.from[0])

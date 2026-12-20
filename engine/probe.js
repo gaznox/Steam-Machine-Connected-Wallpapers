@@ -80,7 +80,7 @@ async function start(){
   const render=live?createRenderer(live.city,live.buffer,pack,{...art,...live.art},makeCanvas,world.wind):
     createRenderer(canvas,makeCanvas(canvas.width,canvas.height),pack,art,makeCanvas,world.wind)
   const times=[]
-  const timeline=new Timeline(live?{...pack,events:world.events}:pack)
+  const timeline=new Timeline({...pack,events:(live?world.events:pack.events).filter(e=>e.kind!=='birds')})
   const levels=pack.anchors.map(()=>1)
   assets='Loaded'
   function draw(now){
@@ -91,7 +91,7 @@ async function start(){
       const time=visible/1000,state=live && world.at(0,Date.now(),time)
       render(time,levels,timeline.at(time,levels),undefined,undefined,state?.air)
       const b=performance.now()
-      live?.present(state,render.patches)
+      live?.present(state,render.patches,render.flyers)
       frames++
       // Wait for the GPU on a few frames each second to see its real cost.
       if(live && frames%6===0){

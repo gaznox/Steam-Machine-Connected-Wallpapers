@@ -191,6 +191,11 @@ uniform vec4 phase;       // lit fraction, side, daylight, blue hour
 uniform vec3 air[${ROWS}],shade[${ROWS}],bright[${ROWS}];
 uniform vec3 sunTint,glowTint;
 uniform float tones;
+uniform vec4 craft;       // x, y, visibility, strobe
+uniform vec4 meteor;      // head, and how far back the tail reaches
+uniform float flare;      // brightness of the meteor
+uniform vec4 birds[8];    // x, y, half span, wing lift
+uniform vec4 brood;       // a box around all of them
 #ifdef CITY
 uniform sampler2D city_,surface,shadow,mirror,roofs;
 uniform vec3 wanted;      // shadows, weather, reflections
@@ -358,6 +363,27 @@ vec3 heaven(vec2 at,vec2 uv){
   vec3 hs=vec3(smoothstep(21.2,21.9,as),smoothstep(21.5,22.2,as),smoothstep(21.8,22.6,as))*exp(-max(0.,as-22.)*.75);
   base=over(base,hm*ice*bright_*.2*glowTint+hs*ice*gs*.22);
 
+  // Aircraft and meteors are above the weather, so it can hide them.
+  if(craft.z>0.){
+    vec2 d=floor((at-craft.xy)*1.4+.5)/1.4;
+    if(abs(d.x)<9. && abs(d.y)<6.){
+      float hull=max(step(abs(d.x),5.)*step(abs(d.y-1.),1.),step(abs(d.x),2.)*step(abs(d.y-1.),2.));
+      base=mix(base,mix(vec3(.13,.16,.35),vec3(.50,.60,.74),phase.z),hull*craft.z);
+      float port=step(length(d-vec2(-4.,1.5)),1.),starboard=step(length(d-vec2(3.,1.5)),1.);
+      base=mix(base,vec3(.95,.45,.42),port*craft.z*(1.-.6*phase.z));
+      base=mix(base,vec3(.50,.90,.80),starboard*craft.z*(1.-.6*phase.z));
+      float lamp_=step(length(d-vec2(5.,.7)),1.2)+.35*exp(-dot(d-vec2(5.,.7),d-vec2(5.,.7))/9.);
+      base=over(base,vec3(1.,.96,.84)*lamp_*craft.z*(.25+.75*craft.w)*(1.-.6*phase.z));
+    }
+  }
+  if(flare>0.){
+    vec2 d=at-meteor.xy;
+    float back=dot(d,meteor.zw)/dot(meteor.zw,meteor.zw);
+    float side=length(d-meteor.zw*clamp(back,0.,1.));
+    float glow_=smoothstep(1.5*(1.-.6*clamp(back,0.,1.)),.4,side)*(1.-clamp(back,0.,1.))*(1.-clamp(back,0.,1.));
+    base=over(base,vec3(.80,.87,1.)*glow_*flare);
+  }
+
   // Low clouds. Reduce the lighting to a ramp of painted tones.
   float beam=v.x,top=v.y,away=clamp(v.w*46./30.,0.,1.);
   float cs=dot(r,sunRay),cm=dot(r,moonRay);
@@ -394,6 +420,20 @@ vec3 heaven(vec2 at,vec2 uv){
   cloud=over(cloud,ring*bright_*.3*smoothstep(.1,.6,T));
   cloud=mix(cloud,mix(clear,dark,.25),smoothstep(.3,1.,away)*.8);
   vec3 sky=mix(base,cloud,cover);
+  // Birds fly below the cloud.
+  if(at.x>brood.x && at.y>brood.y && at.x<brood.z && at.y<brood.w){
+    vec2 p=(floor(at*1.6)+.5)/1.6;
+    for(int i=0;i<8;i++){
+      if(birds[i].z<=0.)break;
+      vec2 d=(p-birds[i].xy)/birds[i].z;
+      float a=abs(d.x);
+      // Two arched wings and a small body.
+      float wing=-birds[i].w*(a*1.25-.6*a*a);
+      float ink=step(a,1.)*smoothstep(.3,.16,abs(d.y-wing)*(1.+.5*a));
+      ink=max(ink,smoothstep(.34,.2,length(d*vec2(.75,1.3))));
+      sky=mix(sky,dark*vec3(.36,.36,.46),ink*.85);
+    }
+  }
 
   // Haze and distant rain gather at the horizon.
   float mistiness=city.y*smoothstep(130.,470.,at.y);
@@ -634,7 +674,7 @@ export function createSky(canvas,[w,h],{effects={}}={}){
     })
     below={shadow,mirror,size,shade:compile(g,shadeShader),join:compile(g,paintShader,'CITY')}
   }
-  function render({rows,climate:m,sun,moon,phase,sunTint,glowTint,beam=0,tones=7,light=null,air={rain:0,wet:1},slant=[0,0,0],time=0},city){
+  function render({rows,climate:m,sun,moon,phase,sunTint,glowTint,beam=0,tones=7,light=null,flyers,air={rain:0,wet:1},slant=[0,0,0],time=0},city){
     const moved=shifts(m)
     const shared=({at})=>{
       g.uniform1i(at.field,0)
@@ -679,6 +719,13 @@ export function createSky(canvas,[w,h],{effects={}}={}){
       g.uniform3f(at.sunTint,...sunTint)
       g.uniform3f(at.glowTint,...glowTint)
       g.uniform1f(at.tones,tones)
+      const {plane=[0,0,0,0],meteor=[0,0,1,0,0],birds=[]}=effects.flyers && flyers || {}
+      g.uniform4f(at.craft,...plane)
+      g.uniform4f(at.meteor,...meteor.slice(0,4))
+      g.uniform1f(at.flare,meteor[4])
+      const xs=birds.map(b=>b[0]),ys=birds.map(b=>b[1])
+      g.uniform4f(at.brood,...birds.length?[Math.min(...xs)-9,Math.min(...ys)-9,Math.max(...xs)+9,Math.max(...ys)+9]:[0,0,0,0])
+      g.uniform4fv(at.birds,Float32Array.from({length:32},(_,i)=>birds[i>>2]?.[i&3]||0))
       g.uniform3fv(at.air,colors[0])
       g.uniform3fv(at.shade,colors[1])
       g.uniform3fv(at.bright,colors[2])

@@ -46,7 +46,7 @@ export async function openStage({cycle=false,width=W,effects={},scissor}={}){
       }
       Object.assign(state.air,air)
       draw(time,on,running,pack.cycle?hour:undefined,pack.cycle?utc:undefined,state.air)
-      live.present(state,draw.patches)
+      live.present(state,draw.patches,draw.flyers)
       return state
     }
     window.photo=async(q,type)=>{

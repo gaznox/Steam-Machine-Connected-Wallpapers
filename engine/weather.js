@@ -74,6 +74,12 @@ export function drips(ledges,time,wet){
   return out
 }
 
+// The same aircraft for the live sky: place, visibility and strobe.
+export function planeAt(e,p){
+  return [e.from[0]+p*(e.to[0]-e.from[0]),e.from[1]+p*(e.to[1]-e.from[1]),
+    showerStrength(p)*.8,Math.max(0,1-fract(e.duration*p/1.65)*6)]
+}
+
 export function aircraft(c,e,p){
   const x=Math.round(e.from[0]+p*(e.to[0]-e.from[0]))
   const y=Math.round(e.from[1]+p*(e.to[1]-e.from[1]))

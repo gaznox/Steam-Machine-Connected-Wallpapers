@@ -70,9 +70,14 @@ export function createWorld(pack){
           murk:Math.min(1,.6*above.haze+.5*rain),
           mist:effects.mist?mistAt(sky.light,soak,rain):0}}
     },
-    // Aircraft keep clear of storms.
-    allows(event,utcMs){
-      return event.kind!=='aircraft' || weatherAt(utcMs/1000).storm<.4
+    // Aircraft and birds keep clear of storms, and birds only cross at first
+    // and last light.
+    allows({kind},utcMs,hour){
+      if(kind!=='aircraft' && kind!=='birds')return true
+      if(weatherAt(utcMs/1000).storm>=.4)return false
+      if(kind==='aircraft')return true
+      const {light}=heavens(hour,utcMs),part=n=>(light.from===n)*(1-light.amount)+(light.to===n)*light.amount
+      return !!light && part('dawn')+part('dusk')>.35
     }
   }
 }

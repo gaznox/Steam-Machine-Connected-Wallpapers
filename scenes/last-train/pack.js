@@ -34,7 +34,7 @@ export const pack = {
   sky: {
     textures:['cut','surface','roofs'],palette:{night},moon:[1356,140,1,17],
     // Each part can be turned off alone. With sky off the painting returns.
-    effects:{sky:true,shadows:true,weather:true,reflections:true,rain:true,drying:true,mist:true},
+    effects:{sky:true,shadows:true,weather:true,reflections:true,rain:true,drying:true,mist:true,flyers:true},
     // Ledges that drip, as [left, right, height, fall].
     drips:[[1187,1229,692,90],[1296,1412,727,70],[1127,1139,862,38],[996,1006,831,60],[214,288,345,60],[118,192,494,40],[564,650,806,26]]
   },
@@ -60,6 +60,9 @@ export const pack = {
     [10,[[652,890.5,674.5,924],[679,890.5,701,924],[652,928.5,674.5,941],[679,928.5,701,941]]],
     [14,[[753.5,890.5,777,924],[782,890.5,804,924],[782,929,804,941]]]
   ],
+  // The street behind the viaduct, as seen through two of its arches.
+  street:{from:940,to:1215,y:872,arches:[[[1002,836],[1054,836],[1054,893],[1002,900]],
+    [[1102,869],[1138,869],[1141,838],[1155,838],[1155,878],[1102,886]]]},
   motions: [
     // The lip is the last visible row of each plume. Wind, height and
     // apparent size are in drawing units, the density grid in UHD pixels.
@@ -102,6 +105,7 @@ export const pack = {
       rear:[1064,694,1110,722],dark:[[1068,699,1086,716],[1097,699,1108,716]],
       gleams:[[1078,912,58],[1136,904,44]],
       air:[[799,640],[1165,640],[1167,650],[1176,652],[1182,671],[1185,690],[1186,760],[799,760]]},
+    {kind:'birds',excludes:['passage','aircraft','meteor'],start:[40,160],repeat:[170,460],duration:44},
     {kind:'meteor',start:[240,2400],repeat:[1800,5400],duration:1.7,
       from:[937,22],to:[701,140]},
     {kind:'blink',start:[9,26],repeat:[19,59],duration:0.44,at:[1302,579]},
