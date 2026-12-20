@@ -5,7 +5,7 @@ export const pack={
   // One breeze through the whole forest. See engine/wind.js.
   wind:{seed:1,speed:2.2,center:836,focal:800},
   // The live light. Textures here are only loaded when the host can use them.
-  sky:{textures:['map','loose','behind','water'],effects:{sky:true,lanterns:true,shafts:true,mist:true,weather:true,wind:true,stream:true,owl:true}},
+  sky:{textures:['map','loose','behind','water','dry'],effects:{sky:true,lanterns:true,shafts:true,mist:true,weather:true,wind:true,stream:true,owl:true,rain:true,drying:true}},
   size:[1672,941],textures:['bare','shine','night','lamps','canopy'],
   cycle:true,anchors:signals,
   offline:signals.map(s=>+(s.kind==="lantern" ? s.index<5 || s.index===6 || s.index===8 : s.index<26)),
@@ -18,6 +18,10 @@ export const pack={
   // Where the boards mirror them, as [left, top, width, height]. Its texture
   // holds this part twice: the fifth lantern's light, then the first's.
   mirror:[1150,580,290,361],
+  // Edges that drip after rain: left, right, height and how far it falls.
+  ledges:[[1448,1656,650,200],[1424,1530,537,90],[1210,1280,533,76],[994,1058,525,92],[896,930,490,40],
+    [236,258,318,190],[300,350,314,250],[372,390,279,320],[466,478,246,420],[520,760,168,430],
+    [850,1180,150,420],[1330,1640,122,400],[470,660,548,60],[1540,1672,395,230]],
   events:[
     ...leafEvents,
     {kind:'raft',start:[25,70],duration:28,repeat:[70,190]},

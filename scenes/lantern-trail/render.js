@@ -3,7 +3,7 @@ import {leaf,leafAfloat,leafAt,notice,leafEvents,metres} from './leaves.js'
 import {carried} from './breeze.js'
 import {createBeams} from './beams.js'
 import {blink} from './presence.js'
-import {shower,showerStrength} from '../../engine/weather.js'
+import {drips,shower,showerStrength} from '../../engine/weather.js'
 import {lunarPhase} from '../../engine/moon.js'
 const {sin,cos,PI}=Math
 const fract=n=>n-Math.floor(n)
@@ -32,11 +32,11 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas,wind){
   let prior,last,old=[]
   const airs=new Map(wind?leafEvents.map(e=>[e.seed,wind({x:e.x,distance:metres(e.size)})]):[])
   const bugs=pack.anchors.flatMap((a,slot)=>a.kind==='firefly'?[{i:a.index,slot}]:[])
-  return function render(t,levels,events,hour,utc){
+  return function render(t,levels,events,hour,utc,air){
     const day=smooth((hour-5)/2)*smooth((20-hour)/2)
     const night=1-day
     const wet=events.find(a=>a.event.kind==='rain')
-    const cover=wet?showerStrength(wet.p):0
+    const cover=open?air?.rain||0:wet?showerStrength(wet.p):0
     if(open)render.flyers={levels,hour,utc,cover,wind,leaf:null}
     if(open)g.clearRect(0,0,canvas.width,canvas.height)
     else if(last!==hour || prior!==cover || !t || pack.lamps.some((_,i)=>old[i*8]!==levels[i*8])){
@@ -105,6 +105,12 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas,wind){
         }
       }
     }
+    // Roofs, moss and boughs go on dripping after the rain has passed.
+    const drip=open?Math.max(0,((air?.drip||0)-.25)/.75):0
+    if(drip>0){
+      g.fillStyle='rgba('+(day>.5?'226,234,246,':'150,180,238,')+(.42+.18*day)+')'
+      for(const [x,y,length] of drips(pack.ledges,t,drip))g.fillRect(Math.round(x),y,1,length)
+    }
     for(const {i,slot} of bugs){
       const pulse=blink(i,t)*levels[slot]
       if(!pulse)continue
@@ -118,7 +124,7 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas,wind){
     }
     g.globalAlpha=1
     for(const {event:e,p} of events){
-      if(e.kind==='rain'){shower(g,rain,p,pack.size,levels);continue}
+      if(e.kind==='rain'){if(!open)shower(g,rain,p,pack.size,levels);continue}
       g.save()
       g.globalAlpha=sin(PI*p)
       if(e.kind==='owl' && !open){

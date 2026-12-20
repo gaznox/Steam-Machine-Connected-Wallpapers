@@ -13,6 +13,41 @@ void main(){
   vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
   gl_Position=vec4(p*2.-1.,0.,1.);
 }`
+// Falling rain and the rings it makes. Needs a vec4 called damp, with the
+// strength of the rain first.
+export const rainfall=`// Two even random numbers for a pair of whole ones.
+vec2 dice(vec2 c,float n){
+  uvec3 v=uvec3(vec3(c+40000.,n+1.));
+  v=v*1664525u+1013904223u;
+  v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;
+  v^=v>>16u;
+  v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;
+  return vec3(v).xy/4294967295.;
+}
+// One depth of falling rain, as how much of a streak covers this spot.
+float streaks(vec2 p,float lean,float fall,vec2 cell,vec2 size,float share,float n){
+  float x=(p.x-lean*(p.y-470.))/cell.x,column=floor(x);
+  vec2 own=dice(vec2(column,0.),n);
+  float y=(p.y-fall*(.85+.3*own.x))/cell.y+own.y,drop=floor(y);
+  vec2 d=dice(vec2(column,drop),n+1.);
+  float along=(y-drop)*cell.y/(size.y*(.6+.7*d.y));
+  float across=abs(x-column-(.15+.7*d.y))*cell.x;
+  return step(d.x,share)*step(across,size.x)*smoothstep(0.,.5,along)*smoothstep(1.,.75,along);
+}
+// Rings where drops meet standing water, flattened by the low view.
+float rings(vec2 p,float t){
+  float ring=0.;
+  for(int i=0;i<2;i++){
+    vec2 q=p/vec2(17.,6.5)+float(i)*vec2(.5,.37),c=floor(q);
+    vec2 own=dice(c,float(20+i));
+    float beat=t*(.8+.1*floor(own.x*4.))+own.y*7.,n=floor(beat),u=beat-n;
+    vec2 d=dice(c+n*vec2(7.,13.),float(30+i));
+    float far=length(q-c-.5-(d-.5)*.35);
+    ring+=step(d.x,damp.x)*smoothstep(.07,.02,abs(far-u*.34))*(1.-u)*(1.-u);
+  }
+  return ring;
+}
+`
 const head=`#version 300 es
 precision highp float;
 precision highp int;
@@ -208,39 +243,7 @@ uniform vec4 damp;        // rain, wet ground, seconds, drying wanted
 uniform vec4 mist;        // how far banks have drifted, their churn, and how thick
 uniform vec3 slant;       // lean of the rain far off, midway and close by
 uniform vec4 hours;       // how much of night, dawn, day and dusk
-// Two even random numbers for a pair of whole ones.
-vec2 dice(vec2 c,float n){
-  uvec3 v=uvec3(vec3(c+40000.,n+1.));
-  v=v*1664525u+1013904223u;
-  v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;
-  v^=v>>16u;
-  v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;
-  return vec3(v).xy/4294967295.;
-}
-// One depth of falling rain, as how much of a streak covers this spot.
-float streaks(vec2 p,float lean,float fall,vec2 cell,vec2 size,float share,float n){
-  float x=(p.x-lean*(p.y-470.))/cell.x,column=floor(x);
-  vec2 own=dice(vec2(column,0.),n);
-  float y=(p.y-fall*(.85+.3*own.x))/cell.y+own.y,drop=floor(y);
-  vec2 d=dice(vec2(column,drop),n+1.);
-  float along=(y-drop)*cell.y/(size.y*(.6+.7*d.y));
-  float across=abs(x-column-(.15+.7*d.y))*cell.x;
-  return step(d.x,share)*step(across,size.x)*smoothstep(0.,.5,along)*smoothstep(1.,.75,along);
-}
-// Rings where drops meet standing water, flattened by the low view.
-float rings(vec2 p,float t){
-  float ring=0.;
-  for(int i=0;i<2;i++){
-    vec2 q=p/vec2(17.,6.5)+float(i)*vec2(.5,.37),c=floor(q);
-    vec2 own=dice(c,float(20+i));
-    float beat=t*(.8+.1*floor(own.x*4.))+own.y*7.,n=floor(beat),u=beat-n;
-    vec2 d=dice(c+n*vec2(7.,13.),float(30+i));
-    float far=length(q-c-.5-(d-.5)*.35);
-    ring+=step(d.x,damp.x)*smoothstep(.07,.02,abs(far-u*.34))*(1.-u)*(1.-u);
-  }
-  return ring;
-}
-#endif
+${rainfall}#endif
 out vec4 o;
 vec3 row(vec3 t[${ROWS}],float y){
   float f=clamp(y/475.,0.,1.)*float(${ROWS-1});

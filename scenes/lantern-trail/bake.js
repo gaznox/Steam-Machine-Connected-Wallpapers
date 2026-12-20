@@ -81,6 +81,38 @@ export async function bakeLight(plate,out,W,H){
   const bare=createCanvas(W,H)
   bare.getContext('2d').putImageData(plate,0,0)
   await writeFile(out+'/bare.png',await bare.encode('png'))
+  await writeFile(out+'/dry.png',await bakeDry(plate,W,H).encode('png'))
+}
+
+// The walk with the water gone: no sky in it, paler and less red. Leaves on
+// it stay as they are.
+export const dryPart=[700,536,800,405]
+export function bakeDry(plate,W,H){
+  const [l,t,w,h]=dryPart,c=createCanvas(W,H)
+  c.getContext('2d').putImageData(plate,0,0)
+  const out=createCanvas(w,h),g=out.getContext('2d')
+  g.imageSmoothingQuality='high'
+  g.drawImage(c,l*W/1672,t*H/941,w*W/1672,h*H/941,0,0,w,h)
+  const image=g.getImageData(0,0,w,h),p=image.data,tone=new Float32Array(w*h)
+  for(let i=0;i<w*h;i++)tone[i]=luma(p[4*i],p[4*i+1],p[4*i+2])
+  // Boards without their shine are about as bright as the middle of the row.
+  for(let y=0;y<h;y++){
+    const row=[]
+    for(let j=Math.max(0,y-5);j<=Math.min(h-1,y+5);j++)for(let x=0;x<w;x+=3){
+      const i=j*w+x,[r,,b]=p.subarray(4*i,4*i+3)
+      if(r-b<75 && r>b && tone[i]>24)row.push(tone[i])
+    }
+    row.sort((a,b)=>a-b)
+    const usual=row[Math.floor(row.length*.42)]||70
+    for(let x=0;x<w;x++){
+      const i=y*w+x,[r,gr,b]=p.subarray(4*i,4*i+3),leafy=smooth((r-b-92)/30)
+      const over=Math.max(0,tone[i]-usual),kept=tone[i]-over*.80
+      const wood=[1.42,.95,.73].map(v=>v*(kept*1.10+5))
+      for(let k=0;k<3;k++)p[4*i+k]=wood[k]*(1-leafy)+[r,gr,b][k]*leafy
+    }
+  }
+  g.putImageData(image,0,0)
+  return out
 }
 
 // Red is distance, green is standing water, blue is open air under the crowns.

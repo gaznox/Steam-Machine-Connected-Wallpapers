@@ -66,7 +66,7 @@ export function createWorld(pack){
   return {
     wind,
     // Events the live view handles itself, from the weather.
-    events:pack.events.filter(e=>e.kind!=='shower'),
+    events:pack.events.filter(e=>e.kind!=='shower' && !(effects.rain && e.kind==='rain')),
     // Everything overhead at one instant. Weather follows world time, so all
     // viewers see the same clouds. Hour is the local clock of this viewer.
     // Time is seconds since the scene opened, which the wind runs on.

@@ -1,7 +1,7 @@
 // The live light of the forest, in one pass over the painting. Lanterns
 // light the wood, bark and leaves near them. Shafts of sun and moon come
 // through crowns that move in the wind, and catch in drifting mist.
-import {buildNoise,compile,plain} from '../../engine/sky.js'
+import {buildNoise,compile,plain,rainfall} from '../../engine/sky.js'
 import {noise} from '../../engine/wind.js'
 import {lunarPhase} from '../../engine/moon.js'
 import {COLUMNS,ROWS,createBreeze} from './breeze.js'
@@ -14,7 +14,7 @@ const shader=`#version 300 es
 precision highp float;
 precision highp int;
 precision highp sampler3D;
-uniform sampler2D bare,shine,lamps,map,crowns,moving,loose,behind,water;
+uniform sampler2D bare,shine,lamps,map,crowns,moving,loose,behind,water,dry;
 uniform sampler3D field;
 uniform vec2 size;
 uniform vec4 lamp[${COUNT}];     // x, y, half width, half height
@@ -29,9 +29,12 @@ uniform vec4 wanted;             // lanterns, shafts, mist, wind
 uniform vec3 gust[${COLUMNS*ROWS.length}];          // lean, shake and bob, by place and distance
 uniform vec4 turn,body;          // of the owl: yaw, nod, tilt, shake; breath, puff, lean
 uniform vec2 eyes;
+uniform vec4 damp;               // rain, how wet the walk is, seconds
+uniform vec3 slant;
 uniform vec4 run;                // stream clocks, and whether it runs
 uniform vec4 flow;               // clocks that run from 0 to 1
 out vec4 o;
+${rainfall}
 float through(int row,float x){
   float i=clamp(x,0.,1671.),f=floor(i);
   return mix(texelFetch(crowns,ivec2(int(f),row),0).r,texelFetch(crowns,ivec2(int(f)+1,row),0).r,i-f);
@@ -107,6 +110,14 @@ void main(){
     paint=mix(paint,textureLod(bare,from,0.).rgb,came);
     m=mix(m,textureLod(map,from,0.),came);
   }
+  // The walk dries over an hour or so, and loses the sky in it.
+  float walk=smoothstep(.6,.9,m.g);
+  vec2 grid=(floor(at*1.4)+.5)/1.4;
+  if(walk>0. && damp.y<1.){
+    vec3 parched=textureLod(dry,(at-vec2(700.,536.))/vec2(800.,405.),0.).rgb;
+    if(at.x>700. && at.x<1500.)paint=mix(paint,parched,walk*(1.-damp.y));
+  }
+  float plop=damp.x>.01?rings(grid,damp.z)*smoothstep(.3,.5,m.g):0.;
   float far=m.r,day=hour.x,night=1.-day;
 
   float wet=0.,foam=0.,glint=0.;
@@ -153,7 +164,7 @@ void main(){
 
   // Broken water and ripples catch whatever light there is.
   vec3 sheen=mix(vec3(.12,.18,.34)*(.5+1.3*hour.z),mix(vec3(.96,.84,.92),vec3(.88,.95,.97),hour.y),day)*(1.-.3*air.x);
-  c+=(1.-c)*sheen*(.62*foam+.30*glint);
+  c+=(1.-c)*sheen*(.62*foam+.30*glint+.34*plop);
 
   // Mist lies between the trunks in long banks, and drifts.
   vec3 haze=mix(mix(vec3(.17,.25,.50)*(.62+.5*hour.z),mix(vec3(.93,.66,.64),vec3(.72,.84,.80),hour.y),day),vec3(.62,.68,.76)*mix(.30,1.,day),air.x*.6);
@@ -203,7 +214,7 @@ void main(){
       c=mix(c,glass.rgb*(1.+.10*(on-1.)),glass.a*min(1.,on));
     }
   }
-  c+=vec3(1.,.55,.22)*warm*most*wanted.x*(1.4*glint+.7*foam);
+  c+=vec3(1.,.55,.22)*warm*most*wanted.x*(1.4*glint+.7*foam+1.1*plop);
   // The mirrored light on the boards belongs to two of them.
   if(at.x>corner.x && at.y>corner.y){
     float tremble=1.+.22*(textureLod(field,vec3(at.x/210.,at.y/26.-flow.z,flow.w),0.).g-.45)*air.z;
@@ -212,7 +223,21 @@ void main(){
     vec3 mirrored=vec3(0.);
     if(p.x>=0 && p.y>=0 && p.x<tile.x && p.y<tile.y)
       mirrored=texelFetch(shine,p,0).rgb*feel[4].x+texelFetch(shine,p+ivec2(tile.x,0),0).rgb*feel[0].x;
-    c+=mirrored*mix(vec3(1.06,.70,.42),vec3(1.),day)*wanted.x*(1.-.18*night)*tremble;
+    // In poor light it is the lantern's color, not the sunset's.
+    float dim=max(night,min(1.,1.3*air.x));
+    mirrored=mix(mirrored,dot(mirrored,vec3(.45,.4,.15))*vec3(1.28,.74,.36),dim*.8);
+    c+=mirrored*wanted.x*(1.-.18*night)*tremble*mix(.22,1.,damp.y)*(1.+1.5*plop);
+  }
+  if(damp.x>.01){
+    // Trees hold most of it back. It falls freely in the clearing.
+    float clear_=.30+.70*max(m.b,smoothstep(.45,.8,far));
+    vec3 drops=vec3(
+      streaks(grid,slant.x,damp.z*250.,vec2(4.,30.),vec2(.45,6.),.12+.34*damp.x,1.)*smoothstep(.2,.5,far),
+      streaks(grid,slant.y,damp.z*400.,vec2(9.,52.),vec2(.45,12.),.08+.34*damp.x,3.)*smoothstep(.08,.25,far),
+      streaks(grid,slant.z,damp.z*720.,vec2(26.,150.),vec2(.8,25.),.03+.2*damp.x,5.));
+    float fine=dot(drops,vec3(.25,.29,.20))*clear_*smoothstep(0.,.12,damp.x);
+    c=mix(c,mix(vec3(.50,.62,.92),vec3(.93,.95,1.),day),fine*(1.-.25*day));
+    c+=vec3(.5,.30,.12)*fine*warm*most;
   }
   vec4 over=texelFetch(moving,ivec2(gl_FragCoord.x,size.y-gl_FragCoord.y),0);
   o=vec4(c*(1.-over.a)+over.rgb,1.);
@@ -231,7 +256,7 @@ export async function createLive(canvas,pack,load,makeCanvas){
   if(/swiftshader|llvmpipe|softpipe|software|basic render/i.test(info))throw Error('No graphics chip: '+info)
   const art=await load([...pack.sky.textures,'bare','shine','lamps'])
   const field=buildNoise(g),pass=compile(g,shader),{at}=pass
-  const names=['bare','shine','lamps','map','loose','behind','water','crowns','moving']
+  const names=['bare','shine','lamps','map','loose','behind','water','dry','crowns','moving']
   const units=Object.fromEntries(names.map((name,i)=>{
     g.activeTexture(g.TEXTURE0+i)
     const texture=plain(g,g.createTexture())
@@ -249,11 +274,11 @@ export async function createLive(canvas,pack,load,makeCanvas){
     art,info,city,buffer:makeCanvas(1,1),
     sync(){g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4))},
     // Levels and the hour come with the moving layer, from render.js.
-    present({climate,time,air},patches,{levels,hour,utc,cover,wind,leaf}){
+    present({climate,time,air,slant},patches,{levels,hour,utc,cover,wind,leaf}){
       breeze??=[26,17,11].map((distance,i)=>wind({distance,x:700+120*i}))
       sway??=createBreeze(wind)
       const day=smooth((hour-5)/2)*smooth((20-hour)/2),noon=smooth((hour-7.5)/2.5)*smooth((17.6-hour)/2.8)
-      const dawn=smooth((hour-5)/1.2)*smooth((9-hour)/2),gloom=want.weather?Math.max(climate.storm,.8*cover):0
+      const dawn=smooth((hour-5)/1.2)*smooth((9-hour)/2),gloom=want.weather?Math.max(climate.storm,.8*cover,.7*air.rain):0
       const open=want.weather?(air.open??1)*(1-.9*cover):1
       // Crowns swing a few units with the wind, the lowest the most.
       const swing=breeze.map((feel,i)=>{const b=feel(time);return (5+2.5*i)*b.across*b.strength+1.6*noise(610+i,time/1.9)*b.strength})
@@ -295,6 +320,9 @@ export async function createLive(canvas,pack,load,makeCanvas){
       g.uniform4f(at.turn,...bird.turn)
       g.uniform4f(at.body,...bird.body)
       g.uniform2f(at.eyes,...want.owl?bird.eyes:[-1,-1])
+      // Under trees nothing ever dries right out, least of all at dusk.
+      g.uniform4f(at.damp,air.rain,want.drying?Math.max(air.wet,.74-.42*noon):1,time%600,0)
+      g.uniform3f(at.slant,...slant)
       g.uniform4f(at.run,turn(time/2),turn(time/.625),turn(time*.11),+want.stream)
       g.uniform4f(at.flow,turn(time*.061),turn(time*.17),turn(time*.035),turn(time*.021))
       g.drawArrays(g.TRIANGLES,0,3)
