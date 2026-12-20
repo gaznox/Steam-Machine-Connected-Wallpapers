@@ -90,7 +90,7 @@ async function start(){
       const a=performance.now()
       render(visible/1000,levels,timeline.at(visible/1000,levels))
       const b=performance.now()
-      live?.present(world.at(0,Date.now()))
+      live?.present(world.at(0,Date.now()),render.patches)
       frames++
       // Wait for the GPU on a few frames each second to see its real cost.
       if(live && frames%6===0){

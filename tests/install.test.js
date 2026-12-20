@@ -14,7 +14,7 @@ test('install targets the override folder, preserves prior versions and ignores 
   await mkdir(join(source,'Last Train'),{recursive:true})
   const original=join(root,'steamui/screensavers/bouncinglogo/index.html')
   await writeFile(original,'Steam')
-  for(const file of ['index.html','main.js','city.png','shadows.png','rail.png','cut.png','surface.png'])
+  for(const file of ['index.html','main.js','city.png','shadows.png','rail.png','cut.png','surface.png','plants.png'])
     await writeFile(join(source,'Last Train',file),'first')
   const {dest}=await install('art',{root,source})
   assert.equal(dest,join(root,'config/uioverrides/screensavers/last-train'))

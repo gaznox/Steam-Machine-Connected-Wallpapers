@@ -26,11 +26,11 @@ export async function install(kind,{root,replace=false,source='dist'}={}){
   const from=join(source,folder)
   const isRandom=kind==='random'
   const scene=kind.startsWith('trail')?trail:kind.startsWith('maple')?maple:null
-  const files=isRandom?['index.html']:scene?['index.html','main.js',...scene.textures.map(t=>t+'.png')]:['index.html','main.js','city.png','shadows.png','rail.png','cut.png','surface.png']
+  const files=isRandom?['index.html']:scene?['index.html','main.js',...scene.textures.map(t=>t+'.png')]:['index.html','main.js','city.png','shadows.png','rail.png','cut.png','surface.png','plants.png']
   if(kind==='cycle' || kind==='cycle-online'){
     files.push('sky.png')
     for(const exposure of ['dawn','day','dusk']){
-      for(const layer of ['city','rail','shadows','cut'])files.push(exposure+layer+'.png')
+      for(const layer of ['city','rail','shadows','cut','plants'])files.push(exposure+layer+'.png')
     }
   }
   for(const file of files)if(!(await exists(join(from,file))))throw Error('Build '+folder+' first')

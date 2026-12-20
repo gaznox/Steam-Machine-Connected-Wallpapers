@@ -13,7 +13,7 @@ try{
   for(let i=0;i<frames;i++){
     const utc=start+i/frames*seconds*1000,date=new Date(utc)
     const label=real?'':[date.getHours(),date.getMinutes()].map(v=>String(v).padStart(2,'0')).join(':')
-    const bytes=await stage.shoot({utc,label,time:real?i/frames*seconds:20+i/30},'image/jpeg')
+    const bytes=await stage.shoot({utc,label,crop:process.env.CROP?.split(',').map(Number),time:+(process.env.FROM||0)+(real?i/frames*seconds:20+i/30)},'image/jpeg')
     if(!process.stdout.write(bytes))await once(process.stdout,'drain')
   }
 }finally{await stage.close()}

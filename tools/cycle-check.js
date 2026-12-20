@@ -74,7 +74,7 @@ function checkNight(base,live,hour,ms){
 try{
   await mkdir(join(root,'steamui/screensavers'),{recursive:true})
   const {dest}=await install('cycle',{root})
-  const base=await mount('dist/Last Train',['city','shadows','rail'])
+  const base=await mount('dist/Last Train',['city','shadows','rail','plants'])
   const live=await mount(dest,pack.textures)
   for(const ms of [0,1350,3200,7100,8200]){
     base.tick(ms,22)

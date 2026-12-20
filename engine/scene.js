@@ -2,6 +2,7 @@ import {lighting,sunPainter} from './cycle.js'
 import {moonPosition,moonPainter} from './moon.js'
 import {shower,aircraft} from './weather.js'
 import {createVapor} from './vapor.js'
+import {createSway} from './sway.js'
 import {createWind} from './wind.js'
 const range=([lo,hi],rng)=>lo+(hi-lo)*rng()
 const tau=Math.PI*2
@@ -169,6 +170,7 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface,wind=cr
   let light,lastHour,moon,lastSecond
   let previous=[],dirty=[],initial=true
   const plumes=pack.motions.filter(m=>m.kind==='vapor').map(m=>createVapor(m,sx,sy,wind))
+  const sway=pack.plants && art.plants && createSway(pack.plants,art,wind,sx,sy,makeCanvas)
   const otherMotions=pack.motions.filter(m=>m.kind!=='vapor')
   const train=pack.events.find(e=>e.kind==='passage')
   function saveRect(x,y,r,b){
@@ -206,7 +208,7 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface,wind=cr
     }
     s.globalAlpha=1
   }
-  return (time,levels,events=[],hour,utcMs)=>{
+  function render(time,levels,events=[],hour,utcMs){
     const opening=time===0
     let changed=false
     if(drawMoon && utcMs===undefined)utcMs=Date.now()
@@ -246,6 +248,10 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface,wind=cr
       c.drawImage(buffer,...rect,...rect)
     }
     dirty=[]
+    if(sway){
+      for(const area of sway.bounds)saveRect(...area)
+      sway.draw(c,time,light)
+    }
     for(const plume of plumes){
       saveRect(...plume.bounds)
       plume.draw(c,time,light,pack.cycle?.steam)
@@ -292,4 +298,7 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface,wind=cr
     }
     c.restore()
   }
+  // Pieces of the lighting map that move with the picture.
+  render.patches=sway?.patches||[]
+  return render
 }

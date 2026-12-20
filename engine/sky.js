@@ -383,7 +383,8 @@ void main(){
   float open_=1.-lamp;
   // Direct light stops at the clouds. Pale roofs and edges lose the most.
   float tone=dot(color,vec3(.3,.5,.2));
-  float lost=(1.-textureLod(shadow,vec2(uv.x,m.b),0.).r)*wanted.x*open_;
+  // Far shadows are lost in the air between.
+  float lost=(1.-textureLod(shadow,vec2(uv.x,m.b),0.).r)*wanted.x*open_*(1.-.5*m.b*m.b);
   // Warm masonry is where the sun was painted. Without it the wall falls
   // back to the same cool tone as the part that was already in shade.
   float sunny=smoothstep(.04,.22,color.r-color.b)*smoothstep(.5,.64,color.b/max(color.r,.01));
@@ -539,10 +540,16 @@ export function createSky(canvas,[w,h],{effects={}}={}){
     const v=[(x-view[0])/view[2],Math.max(.12,(view[1]-y)/view[2]),1],l=Math.hypot(...v)
     return v.map(n=>n/l)
   }
+  let map
+  function patch({x,y,w,h,data}){
+    g.activeTexture(g.TEXTURE4)
+    g.bindTexture(g.TEXTURE_2D,map)
+    g.texSubImage2D(g.TEXTURE_2D,0,x,y,w,h,g.RGBA,g.UNSIGNED_BYTE,data)
+  }
   function attach(surface){
     const bind=unit=>{g.activeTexture(g.TEXTURE0+unit);return plain(g,g.createTexture())}
     bind(3)
-    bind(4)
+    map=bind(4)
     g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,surface)
     const size=[[256,64],[Math.ceil(canvas.width/8),Math.ceil(canvas.height/8)]]
     const [shadow,mirror]=size.map(([W,H],i)=>{
@@ -631,7 +638,7 @@ export function createSky(canvas,[w,h],{effects={}}={}){
     g.drawArrays(g.TRIANGLES,0,3)
   }
   return Object.assign(render,{
-    attach,info,
+    attach,patch,info,
     // Waits for the GPU, for honest timing.
     sync(){g.bindFramebuffer(g.FRAMEBUFFER,null);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4))}
   })

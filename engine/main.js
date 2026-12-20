@@ -99,7 +99,7 @@ async function start(){
       if(live && !elapsed)epoch=Date.now()
       const time=elapsed/1000,local=hour?.(time,date),utc=epoch+elapsed
       render(time,levels,timeline.at(time,levels,live && (e=>world.allows(e,utc))),local,date?.getTime())
-      live?.present(world.at(local,utc))
+      live?.present(world.at(local,utc),render.patches)
       if(!elapsed)canvas.setAttribute?.("data-rendered","true")
       last=now
     }

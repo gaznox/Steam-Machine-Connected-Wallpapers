@@ -41,12 +41,14 @@ export async function openStage({cycle=false,width=W,effects={},scissor}={}){
       draw(time,on,running,pack.cycle?hour:undefined,pack.cycle?utc:undefined)
       const state=world.at(hour,utc)
       if(sky)state.climate=app.steady(typeof sky==='string'?app.skies[sky]:sky,seed)
-      live.present(state)
+      live.present(state,draw.patches)
       return state
     }
     window.photo=async(q,type)=>{
       paint(q)
-      f.drawImage(canvas,0,0,flat.width,flat.height)
+      const z=W/pack.size[0],[l,t,r]=q.crop||[0,0,pack.size[0]]
+      f.imageSmoothingEnabled=!q.crop
+      f.drawImage(canvas,l*z,t*z,r*z,r*z*9/16,0,0,flat.width,flat.height)
       if(q.label){
         const u=flat.height/42
         f.font='600 '+Math.round(u)+'px system-ui, sans-serif'

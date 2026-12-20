@@ -36,6 +36,11 @@ export const pack = {
     // Each part can be turned off alone. With sky off the painting returns.
     effects:{sky:true,shadows:true,weather:true,reflections:true}
   },
+  // Growing things that answer the wind. Root and height are in drawing
+  // units, distance in metres. A stiffer plant moves less.
+  plants: [
+    {shape:'planter',box:[1362,540,1448,598],root:[1412,591],height:43,distance:11,stiff:1,pace:1,phase:.4}
+  ],
   motions: [
     // The lip is the last visible row of each plume. Wind, height and
     // apparent size are in drawing units, the density grid in UHD pixels.
