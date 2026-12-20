@@ -21,7 +21,7 @@ The scene looks good but its parts ignore each other. Steam bends in a wind the 
 | 1 | Live sky in the screensaver, city reacts to it | 0 | Real-speed clip and one-hour time-lapse | Approved |
 | 2 | Plants, vine and antennas in the wind | 0 | **Short test of one plant first**, then the rest | Approved |
 | 3 | Train with weight and light | 0 | Passes in both directions | Built, in review |
-| 4 | The cat | 0 | **Test of the cut-out cat first**, then its movements | Waiting |
+| 4 | The cat | 0 | **Test of the cut-out cat first**, then its movements | Built, in review |
 | 5 | Rain and roofs that get wet and dry | 1 | A storm arriving, raining and drying | Waiting |
 | 6 | Rooms and drifting haze | 1 | Close-ups of four rooms, then the full scene | Waiting |
 | 7 | Headlights, birds, aircraft behind clouds | 1 | One clip per event | Waiting |

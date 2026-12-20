@@ -35,13 +35,17 @@ const shapes={
   aerial:{dark:122,thin:85,
     inside:(x,y)=>x>414 && x<545 && y>(x<500?91:96) && y<164.5,
     solid:(x,y)=>y>165},
+  // From the paws up. Its shadow and the foot of the tail stay on the wall.
+  cat:{dark:104,margin:9,
+    inside:(x,y)=>x>1292 && x<1357 && y>560 && y<(x<1326?617.5:612),
+    solid:(x,y)=>y>=(x<1326?617.5:611)},
   mast:{dark:122,thin:85,
     inside:(x,y)=>x<78 && y>22 && y<82 && !(x>72 && y>70),
     solid:(x,y)=>y>83 || x>74 && y>70}
 }
 
-function matte(p,w,h,at,{inside,solid,dark,leafy,thin=40},twin){
-  const R=leafy?6:4
+function matte(p,w,h,at,{inside,solid,dark,leafy,thin=40,margin=leafy?6:4},twin){
+  const R=margin
   const leaf=new Uint8Array(w*h),open=new Uint8Array(w*h),alpha=new Float32Array(w*h)
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
     const q=j*w+i,[r,g,b]=[p[4*q],p[4*q+1],p[4*q+2]]
@@ -68,7 +72,10 @@ function matte(p,w,h,at,{inside,solid,dark,leafy,thin=40},twin){
     alpha[q]=leafy?Math.max(a,smooth(green(p[4*q],p[4*q+1],p[4*q+2])*1.8)):a
   }
   // Nothing thin enough to lack a solid middle belongs to the cut-out.
-  return {open,alpha:alpha.map((a,q)=>a && a<.7 && !beside(alpha,w,h,q,.7).length?0:a)}
+  const cut=alpha.map((a,q)=>a && a<.7 && !beside(alpha,w,h,q,.7).length?0:a)
+  // Pots, sills and ledges are neither, and keep their own paint.
+  const kept=cut.map((a,q)=>!a && solid(...at(q%w,Math.floor(q/w)))?1:0)
+  return {open,alpha:cut,kept}
 }
 function beside(alpha,w,h,q,least){
   const i=q%w,j=(q-i)/w,out=[]
@@ -151,10 +158,10 @@ export async function bakePlants(pack,source,out,W,H,variants=['']){
   })
   const names=[]
   pack.plants.clean=c=>{
-    for(const [n,{open}] of masks.entries()){
+    for(const [n,{open,kept}] of masks.entries()){
       const {x,y,w,h}=boxes[n],image=c.getImageData(x,y,w,h)
       const back=fill(image.data,w,h,open,twinOf(c.getImageData(0,0,W,H).data,boxes[n],shapes[pack.plants[n].shape]))
-      for(let i=0;i<w*h;i++)if(!open[i])for(let k=0;k<3;k++)image.data[4*i+k]=back[4*i+k]
+      for(let i=0;i<w*h;i++)if(!open[i] && !kept[i])for(let k=0;k<3;k++)image.data[4*i+k]=back[4*i+k]
       c.putImageData(image,x,y)
     }
   }
@@ -168,13 +175,13 @@ export async function bakePlants(pack,source,out,W,H,variants=['']){
     const sheet=createCanvas(width,height),s=sheet.getContext('2d')
     // Panes from left to right: lit background, lit leaves, the same two
     // with every room empty, then the room numbers.
-    for(const [n,{alpha,open}] of masks.entries()){
+    for(const [n,{alpha,open,kept}] of masks.entries()){
       const {w,h}=boxes[n],image=s.createImageData(5*w,h),o=image.data
       for(const [state,whole] of states.entries()){
         const p=crop(whole,boxes[n]),back=fill(p,w,h,open,twinOf(whole,boxes[n],shapes[pack.plants[n].shape]))
         for(let j=0;j<h;j++)for(let i=0;i<w;i++){
           const q=j*w+i,a=alpha[q],left=4*(j*5*w+i+2*state*w),right=left+4*w
-          for(let k=0;k<3;k++)o[left+k]=back[4*q+k]
+          for(let k=0;k<3;k++)o[left+k]=kept[q]?p[4*q+k]:back[4*q+k]
           o[left+3]=255
           if(!a)continue
           // Soft edges hold a little of the old background. Take it out, but

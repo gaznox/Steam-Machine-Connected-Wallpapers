@@ -3,6 +3,7 @@ import {moonPosition,moonPainter} from './moon.js'
 import {shower,aircraft} from './weather.js'
 import {createVapor} from './vapor.js'
 import {createMarks,offsetAt,plan,rock,sparks,tailLamps,trainGleam,createTrainLight} from './train.js'
+import {eye,pose,shift} from './cat.js'
 import {createSway} from './sway.js'
 import {createWind} from './wind.js'
 const range=([lo,hi],rng)=>lo+(hi-lo)*rng()
@@ -184,7 +185,7 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface,wind=cr
   let light,lastHour,moon,lastSecond
   let previous=[],dirty=[],initial=true
   const plumes=pack.motions.filter(m=>m.kind==='vapor').map(m=>createVapor(m,sx,sy,wind))
-  const sway=pack.plants && art.plants && createSway(pack.plants,art,wind,sx,sy,makeCanvas)
+  const sway=pack.plants && art.plants && createSway(pack.plants,art,wind,sx,sy,makeCanvas,pack.wind?.seed)
   const otherMotions=pack.motions.filter(m=>m.kind!=='vapor')
   const train=pack.events.find(e=>e.kind==='passage')
   const trainLight=train && createTrainLight(train,pack.size,makeCanvas)
@@ -266,9 +267,17 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface,wind=cr
       c.drawImage(buffer,...rect,...rect)
     }
     dirty=[]
+    const run=events.find(a=>a.event===train)
+    const around={rain:air.rain,train:null,watch:0}
+    if(run){
+      // Its middle, while any of it is in the gap.
+      const {away}=plan(run.dice)
+      around.train=965+offsetAt(train,run.p,away)
+      around.watch=smoothly(Math.min(run.p-.04,.97-run.p)*9)
+    }
     if(sway){
       for(const area of sway.bounds)saveRect(...area)
-      sway.draw(c,time,light,levels)
+      sway.draw(c,time,light,levels,around)
     }
     for(const plume of plumes){
       saveRect(...plume.bounds)
@@ -278,7 +287,6 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface,wind=cr
     if(opening)return
     c.save()
     c.scale(sx,sy)
-    const run=events.find(a=>a.event===train)
     // The reference shows the first train already halfway across.
     if(train && (time<train.opening || run)){
       const pass=run ? plan(run.dice) : {away:false,spark:null,seed:3}
@@ -310,7 +318,16 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface,wind=cr
         continue
       }
       if(e.kind==='meteor')saveRect(e.to[0]-5,e.from[1]-5,e.from[0]+5,e.to[1]+5)
-      if(e.kind==='blink')saveRect(e.at[0]-5,e.at[1]-4,e.at[0]+5,e.at[1]+4)
+      if(e.kind==='blink'){
+        saveRect(e.at[0]-9,e.at[1]-9,e.at[0]+9,e.at[1]+9)
+        // The eyelid goes where the head does.
+        const [dx,dy]=sway && pack.wind?shift(pose(pack.wind.seed+900,time,around),...eye):[0,0]
+        c.save()
+        c.translate(Math.round(dx*sx)/sx,Math.round(dy*sy)/sy)
+        perform(c,a)
+        c.restore()
+        continue
+      }
       if(a.pane)for(const rect of a.pane.rects)saveRect(...rect)
       if(e.kind==='meteor' && light){
         c.globalAlpha=1-light.daylight

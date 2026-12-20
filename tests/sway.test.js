@@ -4,12 +4,14 @@ import {bend} from '../engine/sway.js'
 import {createWind} from '../engine/wind.js'
 import {pack} from '../scenes/last-train/pack.js'
 
-const airs=pack.plants.map(p=>createWind(pack.wind)({x:p.root[0],distance:p.distance}))
+// The cat moves by its own will.
+const plants=pack.plants.filter(p=>!p.cat)
+const airs=plants.map(p=>createWind(pack.wind)({x:p.root[0],distance:p.distance}))
 test('plants open exactly as they were painted',()=>{
-  pack.plants.forEach((p,n)=>assert(bend(airs[n],p,0).every(v=>Math.abs(v)<1e-9)))
+  plants.forEach((p,n)=>assert(bend(airs[n],p,0).every(v=>Math.abs(v)<1e-9)))
 })
 test('a plant moves a few units at most, and never snaps',()=>{
-  pack.plants.forEach((p,n)=>{
+  plants.forEach((p,n)=>{
     let last=bend(airs[n],p,0)
     for(let t=1/15;t<3600;t+=1/15){
       const now=bend(airs[n],p,t),turn=now.reduce((a,v)=>a+Math.abs(v),0)
@@ -20,7 +22,7 @@ test('a plant moves a few units at most, and never snaps',()=>{
   })
 })
 test('a plant leans the way the wind blows',()=>{
-  const p=pack.plants[0]
+  const p=plants[0]
   let agree=0,total=0
   for(let t=60;t<3600;t+=1){
     const {across}=airs[0](t-.5)

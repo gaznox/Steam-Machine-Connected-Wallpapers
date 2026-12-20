@@ -1,6 +1,7 @@
 // Things that move with the same wind as the steam. Standing plants turn
 // about the soil, held still at the base and free at the tips. Hanging ones
 // swing from the top with a ripple running down them. Masts only tremble.
+import {moves,names,pose,split} from './cat.js'
 const {cos,sin,round,min,max,hypot,atan2,abs}=Math
 const tau=Math.PI*2
 const smooth=u=>{const v=min(1,max(0,u));return v*v*(3-2*v)}
@@ -25,7 +26,7 @@ export function bend(wind,{stiff=1,pace=1,phase=0,height=50},time){
   return far>1e-6?turns.map(v=>v*Math.tanh(far)/far):[0,0,0]
 }
 
-export function createSway(plants,art,wind,sx,sy,makeCanvas){
+export function createSway(plants,art,wind,sx,sy,makeCanvas,seed=1){
   const live=!!art.cut,pages={}
   // Every plant in one lighting: background, leaves, both again with the
   // rooms empty, and which room lights each pixel.
@@ -42,12 +43,13 @@ export function createSway(plants,art,wind,sx,sy,makeCanvas){
   try{page('')}catch{return null}
   const bodies=plants.map((plant,n)=>{
     const [,,w,h,left,top]=plant.sheet,[rx,ry]=plant.root
-    const leaf=pages[''][n][1],reach=round((plant.sky?3:REACH)*sx),near=new Uint8Array(w*h)
+    const leaf=pages[''][n][1],reach=round((plant.cat?8:plant.sky?3:REACH)*sx),near=new Uint8Array(w*h)
     // Only pixels a leaf can get to are ever touched.
     for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(leaf[4*(j*w+i)+3])
-      for(const v of [j-9,j-5,j,j+5,j+9])if(v>=0 && v<h)near.fill(1,v*w+max(0,i-reach),v*w+min(w,i+reach+1))
+      for(const v of plant.cat?[j-18,j-14,j-10,j-6,j-3,j,j+3,j+6,j+10,j+14,j+18]:[j-9,j-5,j,j+5,j+9])if(v>=0 && v<h)near.fill(1,v*w+max(0,i-reach),v*w+min(w,i+reach+1))
     // Nothing at the soil ever moves, so the painting can stay there.
     const still=q=>{
+      if(plant.cat)return false
       const y=(top+Math.floor(q/w)+.5)/sy
       return plant.hangs?y<ry:y>ry
     }
@@ -55,7 +57,16 @@ export function createSway(plants,art,wind,sx,sy,makeCanvas){
     for(let q=0;q<w*h;q++)if(near[q] && (plant.sky || !still(q)))spots.push(q)
     const size=spots.length
     const ax=new Float32Array(size),ay=ax.slice(),c1=ax.slice(),c2=ax.slice()
+    const fields=plant.cat && names.map(()=>[ax.slice(),ax.slice()])
     spots.forEach((q,k)=>{
+      if(fields){
+        names.forEach((name,i)=>{
+          const [dx,dy]=moves[name]((left+q%w+.5)/sx,(top+Math.floor(q/w)+.5)/sy)
+          fields[i][0][k]=dx*sx
+          fields[i][1][k]=dy*sy
+        })
+        return
+      }
       const x=(left+q%w+.5)/sx-rx,y=ry-(top+Math.floor(q/w)+.5)/sy
       if(plant.hangs){
         const down=-y/plant.height
@@ -85,7 +96,8 @@ export function createSway(plants,art,wind,sx,sy,makeCanvas){
     const xs=Float32Array.from(spots,q=>q%w+.5),ys=Float32Array.from(spots,q=>Math.floor(q/w)+.5)
     const coarse=patch?Int32Array.from(spots.filter(q=>!(q%w&1) && !(Math.floor(q/w)&1))):null
     const back=new Uint8ClampedArray(pixels),front=new Uint8ClampedArray(pixels)
-    const body={plant,w,h,left,top,ax,ay,c1,c2,canvas,c,image,patch,back,front,xs,ys,coarse,when:NaN,
+    const body={plant,w,h,left,top,ax,ay,c1,c2,canvas,c,image,patch,back,front,xs,ys,coarse,when:NaN,fields,split:round(split*sx)-left,
+      mx:new Float32Array(size),my:new Float32Array(size),
       spots:Int32Array.from(spots),out32:new Uint32Array(image.data.buffer),
       back32:new Uint32Array(back.buffer),front32:new Uint32Array(front.buffer),
       air:wind({x:rx,distance:plant.distance}),rooms:pages[''][n][4],seen:null}
@@ -137,7 +149,8 @@ export function createSway(plants,art,wind,sx,sy,makeCanvas){
         s.globalCompositeOperation='source-over'
       }
     },
-    draw(c,time,light,levels){
+    // Around says what the cat can see and feel.
+    draw(c,time,light,levels,around){
       c.save()
       c.resetTransform()
       turn=(turn+1)%bodies.length
@@ -154,22 +167,41 @@ export function createSway(plants,art,wind,sx,sy,makeCanvas){
         }
         // Fifteen poses a second suit the drawing. Half the plants change on
         // each frame, and a pose depends only on the time.
-        const when=max(0,Math.floor(time*15+(n&1)/2)-(n&1)/2)/15
-        if(!shift && b.when===when && !(seen.amount!==amount && n===turn)){
+        const rate=b.fields?30:15,half=b.fields?0:(n&1)/2
+        const when=max(0,Math.floor(time*rate+half+1e-6)-half)/rate
+        const limbs=b.fields && pose(seed+900,when,around)
+        const same=limbs?b.limbs?.every((v,i)=>abs(v-limbs[i])<.004):b.when===when
+        if(!shift && same && !(seen.amount!==amount && n===turn)){
           c.drawImage(b.canvas,b.left,b.top)
           continue
         }
         b.when=when
-        const [s0,s1,s2]=bend(b.air,plant,when)
+        const {mx,my}=b
+        if(limbs){
+          b.limbs=limbs
+          mx.fill(0);my.fill(0)
+          limbs.forEach((v,i)=>{
+            if(!v)return
+            const [fx,fy]=b.fields[i]
+            for(let k=0;k<mx.length;k++){mx[k]+=v*fx[k];my[k]+=v*fy[k]}
+          })
+        }else{
+          const [s0,s1,s2]=bend(b.air,plant,when)
+          for(let k=0;k<mx.length;k++){
+            const swing=s0+c1[k]*s1+c2[k]*s2
+            mx[k]=ax[k]*swing;my[k]=ay[k]*swing
+          }
+        }
         for(let k=0;k<spots.length;k++){
-          const q=spots[k],swing=s0+c1[k]*s1+c2[k]*s2
-          let u=(xs[k]-ax[k]*swing)|0,v=(ys[k]-ay[k]*swing)|0
-          if(u>=w)u=w-1
+          const q=spots[k]
+          let u=(xs[k]-mx[k])|0,v=(ys[k]-my[k])|0
+          if(u<0)u=0
+          else if(u>=w)u=w-1
           if(v<0)v=0
           else if(v>=h)v=h-1
-          const at=v*w+u,color=front32[at],a=color>>>24
+          const at=v*w+u,color=limbs && (q%w<b.split)!==(u<b.split)?0:front32[at],a=color>>>24
           if(a===255 || a && hole)out32[q]=color
-          else if(!a)out32[q]=hole || front32[q]>>>24?back32[q]:0
+          else if(!a)out32[q]=hole || limbs || front32[q]>>>24?back32[q]:0
           else{
             const i=4*q,j=4*at,f=a/255
             o[i]=back[i]+(front[j]-back[i])*f

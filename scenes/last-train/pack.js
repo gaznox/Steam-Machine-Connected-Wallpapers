@@ -47,6 +47,7 @@ export const pack = {
     {shape:'vine',box:[1235,646,1364,832],root:[1262,650],height:170,distance:9,stiff:3.4,pace:.7,phase:3,hangs:true},
     {shape:'sill',box:[118,482,180,542],root:[148,486],height:50,distance:12,stiff:1.1,pace:.9,phase:5.2,hangs:true},
     {shape:'aerial',box:[408,82,550,168],root:[478,168],height:78,distance:14,stiff:6,pace:2.6,phase:.9,sky:true},
+    {shape:'cat',box:[1282,552,1366,626],root:[1320,621],height:57,distance:10,cat:true},
     {shape:'mast',box:[0,16,84,86],root:[32,86],height:62,distance:15,stiff:5,pace:2.9,phase:2.6,sky:true}
   ],
   motions: [
