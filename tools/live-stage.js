@@ -31,7 +31,9 @@ export async function openStage({cycle=false,trail=false,width=W,effects={},scis
     const art=await load(pack.textures),canvas=make(W,H),world=app.createWorld(pack)
     const began=performance.now()
     const live=await app.createLive(canvas,pack,load,make)
-    const draw=app.createRenderer(live.city,live.buffer,pack,{...art,...live.art},make,world.wind)
+    // The city's own canvases, drawn as the live view draws them.
+    const city=live.make||make
+    const draw=app.createRenderer(live.city,live.buffer,pack,{...art,...live.art},city,world.wind)
     const flat=make(width,width*9/16),f=flat.getContext('2d')
     f.imageSmoothingQuality='high'
     // What is wanted: elapsed seconds, instant, local hour, occupancy, and
@@ -48,7 +50,7 @@ export async function openStage({cycle=false,trail=false,width=W,effects={},scis
       }
       Object.assign(state.air,air)
       draw(time,on,running,pack.cycle?hour:undefined,pack.cycle?utc:undefined,state.air)
-      live.present(state,draw.patches,draw.flyers,detail)
+      live.present(state,draw.patches,draw.flyers,detail,draw.changed)
       return state
     }
     window.photo=async(q,type)=>{
@@ -92,7 +94,8 @@ export async function openStage({cycle=false,trail=false,width=W,effects={},scis
     }
     window.against={
       painted(q,still){
-        const c=make(W,H),old=app.createRenderer(c,make(W,H),pack,art,make)
+        // Drawn the way the live view draws its city, so only the sky differs.
+        const c=city(W,H),old=app.createRenderer(c,city(W,H),pack,art,city)
         const levels=pack.anchors.map(()=>1)
         // Two frames, since the first is the opening one.
         old(0,levels,[],q.hour,q.utc);old(q.time,levels,[],q.hour,q.utc)

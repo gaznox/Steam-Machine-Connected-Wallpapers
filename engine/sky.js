@@ -647,7 +647,7 @@ export function createSky(canvas,[w,h],{effects={}}={}){
   }
   const clouds=plain(g,g.createTexture(),W,H,float?g.RGBA16F:g.RGBA8),target=into(clouds)
   const ribbon=plain(g,g.createTexture(),CELLS,2,g.RGBA16F)
-  let below
+  let below,held
   const view=[836,478,1000]
   function direction(x,y){
     const v=[(x-view[0])/view[2],(view[1]-y)/view[2],1]
@@ -684,7 +684,7 @@ export function createSky(canvas,[w,h],{effects={}}={}){
     })
     below={shadow,mirror,size,shade:compile(g,shadeShader),join:compile(g,paintShader,'CITY')}
   }
-  function render({rows,climate:m,sun,moon,phase,sunTint,glowTint,beam=0,tones=7,light=null,flyers,air={rain:0,wet:1},slant=[0,0,0],time=0,detail=1},city){
+  function render({rows,climate:m,sun,moon,phase,sunTint,glowTint,beam=0,tones=7,light=null,flyers,air={rain:0,wet:1},slant=[0,0,0],time=0,detail=1},city,changed){
     const {samples,scale}=quality(detail),mW=Math.round(W*scale),mH=Math.round(H*scale)
     const moved=shifts(m)
     const shared=({at})=>{
@@ -766,7 +766,18 @@ export function createSky(canvas,[w,h],{effects={}}={}){
     draw(join,null,canvas.width,canvas.height)
     g.activeTexture(g.TEXTURE3)
     g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true)
-    g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,city)
+    // Only what changed, once the whole city has been handed over.
+    if(!changed || held!==city){
+      g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,city)
+      held=city
+    }else for(const [x,y,w,h] of changed){
+      if(w<=0 || h<=0)continue
+      g.pixelStorei(g.UNPACK_SKIP_PIXELS,x)
+      g.pixelStorei(g.UNPACK_SKIP_ROWS,y)
+      g.texSubImage2D(g.TEXTURE_2D,0,x,y,w,h,g.RGBA,g.UNSIGNED_BYTE,city)
+    }
+    g.pixelStorei(g.UNPACK_SKIP_PIXELS,0)
+    g.pixelStorei(g.UNPACK_SKIP_ROWS,0)
     g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false)
     const part_=name=>light?(light.from===name)*(1-light.amount)+(light.to===name)*light.amount:+!name
     g.uniform4f(join.at.hours,...['','dawn','day','dusk'].map(part_))

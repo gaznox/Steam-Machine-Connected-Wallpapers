@@ -54,4 +54,21 @@ An online package built with a placeholder `wss://` endpoint embedded the endpoi
 - `npm run live:check` compares the live city with the painting under a clear sky, measures the contrast of every resident's window in all weather, and tries hosts without WebGL2 or a graphics chip. `npm run hour:check` plays an hour of the packaged scene and fails if memory grows.
 - `bash tools/sky-film.sh watch` films ten minutes exactly as the screensaver plays them. Watching it exposed two faults, both fixed: the first frame of Last Train Cycle showed the train through itself in daylight, and shaded haze turned grey-green at dusk.
 - On an RTX 4070 Ti a 4K frame takes about 11 ms, or 15 ms while a train passes. Drawing the city takes 6 ms of processor time and copying it to the graphics chip 1.7 ms. Automatic quality steps only lighten the clouds, about 3 ms, so they cannot help a machine held back by the other two.
-- Not tested: a Steam Machine, and any live service. Online packages were not rebuilt because no `PRESENCE_URL` is configured.
+- Not tested here: any live service (see Steam Machine below for the device). Online packages were not rebuilt because no `PRESENCE_URL` is configured.
+
+## Steam Machine
+
+Run on the device itself (AMD navi33, radeonsi, Chromium's GPU canvas, 4K), from commit 3f5504c.
+
+- Chromium's GPU drawing of the city canvas leaves stray part-transparent lines on this chip: row 2129 and column 3594, plus more columns during train passes. This failed `live:check` ("A frame depends on the ones before it"). It was not seen on the RTX machine.
+- Fix: the city's canvases are drawn in software (`soft()` in `engine/live.js`, `willReadFrequently`). Only the rectangles that changed are uploaded to the sky's texture (`render.changed` in `engine/scene.js`, `texSubImage2D` in `engine/sky.js`). The `live-stage` reference renderer now draws its city the same way.
+- Passed: `npm run check`, cycle, trail and maple checks, browser, `live:check`, and a 600-frame scan with no stray lines. `hour:check` showed no growth: night about 930 MB, cycle about 940 MB, trail about 600 MB.
+- Speed at 4K, typical / slowest 5%, in ms:
+
+  | Scene | Calm | Rain | Train |
+  |---|---|---|---|
+  | Last Train | 25.6 / 28.6 | 28.4 / 30.7 | 30.3 / 32.5 |
+  | Cycle | 25.6 / 28.7 | 28.2 / 30.5 | 30.2 / 32.0 |
+  | Lantern Trail | 4.5 / 4.9 | 6.7 / 7.5 | — |
+
+  All are under the 33 ms limit, but about 3–4 ms slower than the GPU canvas, which measured 22–26 ms with the stray lines.

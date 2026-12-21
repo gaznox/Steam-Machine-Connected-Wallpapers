@@ -185,7 +185,7 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface,wind=cr
   const sun=!open && pack.cycle && sunPainter(makeCanvas,art.sky,sx,sy)
   const drawMoon=!open && pack.cycle?.moon && moonPainter(makeCanvas,art.sky,sx,sy,pack.cycle.moon)
   let light,lastHour,moon,lastSecond
-  let previous=[],dirty=[],initial=true
+  let previous=[],dirty=[],initial=true,restored=null
   const plumes=pack.motions.filter(m=>m.kind==='vapor').map(m=>createVapor(m,sx,sy,wind))
   const sway=pack.plants && art.plants && createSway(pack.plants,art,wind,sx,sy,makeCanvas,pack.wind?.seed)
   const otherMotions=pack.motions.filter(m=>m.kind!=='vapor')
@@ -268,9 +268,13 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface,wind=cr
       if(open)c.clearRect(0,0,canvas.width,canvas.height)
       c.drawImage(buffer,0,0)
       initial=opening
-    }else for(const rect of dirty){
-      if(open)c.clearRect(...rect)
-      c.drawImage(buffer,...rect,...rect)
+      restored=null
+    }else{
+      for(const rect of dirty){
+        if(open)c.clearRect(...rect)
+        c.drawImage(buffer,...rect,...rect)
+      }
+      restored=dirty
     }
     dirty=[]
     const run=events.find(a=>a.event===train)
@@ -380,5 +384,9 @@ export function createRenderer(canvas,buffer,pack,art,makeCanvas=surface,wind=cr
   }
   // Pieces of the lighting map that move with the picture.
   render.patches=[...sway?.patches||[],...marks?[marks]:[]]
+  // What the last frame changed: put back from the still picture, then drawn
+  // over, mostly in the same places. Nothing means all of it.
+  Object.defineProperty(render,'changed',{get:()=>restored &&
+    [...new Map([...restored,...dirty].map(r=>[r.join(),r])).values()]})
   return render
 }

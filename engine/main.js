@@ -45,7 +45,7 @@ async function start(){
       renew()
     }
     if(live)canvas.addEventListener('webglcontextlost',()=>{render=undefined;renew();open()},{once:true})
-    render=live?createRenderer(live.city,live.buffer,pack,{...art,...live.art},makeCanvas,world.wind):
+    render=live?createRenderer(live.city,live.buffer,pack,{...art,...live.art},live.make||makeCanvas,world.wind):
       createRenderer(canvas,makeCanvas(canvas.width,canvas.height),pack,art,makeCanvas,world.wind)
   }
   // A canvas stays tied to the GPU once it has been used there.
@@ -105,7 +105,7 @@ async function start(){
       // Scenes with homes let each light come on in its own way.
       if(pack.screens)for(let i=0;i<count;i++)glow[i]=shown(i,levels[i])
       render(time,pack.screens?glow:levels,timeline.at(time,levels,live && (e=>world.allows(e,utc,local))),local,date?.getTime(),sky?.air)
-      live?.present(sky,render.patches,render.flyers,detail)
+      live?.present(sky,render.patches,render.flyers,detail,render.changed)
       if(!elapsed)canvas.setAttribute?.("data-rendered","true")
       last=now
     }
