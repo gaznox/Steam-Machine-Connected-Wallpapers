@@ -85,6 +85,8 @@ For a SteamOS trial, extract the ZIP so that the entry point is `~/.steam/root/c
 
 Alternatively, run `npm run steam -- art` from this folder after building. Use `npm run steam -- check` for a separate diagnostic view showing the host, frame rate and display dimensions. It never occupies a room. The installer detects standard and Flatpak Steam folders. Set `STEAM_ROOT` for a custom location. Add `--replace` to back up and update an existing installation.
 
+**Update everything at once** with `npm run update`. It rebuilds every scene under the 8 GB memory cap, removes only this project's old folders and backups from the screensaver folder, and installs the new builds. Online packages are included when `PRESENCE_URL` is set in the environment or in a local `.env` file. Add `--no-build` to reinstall what is already in `dist/`.
+
 Steam controls the idle timer and wake behavior. No installation or system changes have been made. Discovery, rendering and wake behavior still require a Steam Machine test.
 
 ## Connected development build

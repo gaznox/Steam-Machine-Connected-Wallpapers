@@ -22,6 +22,7 @@
     "browser": "node tools/browser.js",
     "film": "bash tools/film.sh",
     "steam": "node tools/install.js",
+    "update": "bash tools/update-steam.sh",
     "live:check": "node tools/live-check.js",
     "hour:check": "node tools/hour-check.js",
     "look": "node tools/look.js",
